@@ -8,6 +8,8 @@ window.KIOSK = {
         idleSeconds: 90,
         eventsUrl: "https://example.com/events",               // TODO
         cafeteriaUrl: "https://example.com/menu",              // TODO: full menu link
+        degreeProgramsUrl: "https://maui.hawaii.edu/programs",
+        collegeJobsUrl: "https://sece.its.hawaii.edu/sece/student/jobsearch/get?keywords=&keyMatch=any&onCampus=true&_onCampus=on&campuses=9&_campuses=1&_categories=1&offCampus=true&_offCampus=on&company=&_nonUhCategories=1&_islands=1&postSince=&specialClassification=&_program=1&jobNumber=&submitted=true&authUser=false",
         campusMapUrl: "https://www.maui.hawaii.edu/assets/PDF/Campus-Map.pdf",              // TODO: exact campus map page
         // Live Google map on the Campus tab. This keyless link works as-is (satellite view of campus).
         // For labeled building pins, make a Google My Map and paste its embed link here instead.

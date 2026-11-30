@@ -12,7 +12,9 @@ const TABS = [
     { id: "directory", label: "People & Offices", description: "Look up business faculty, staff, and office locations.", icon: `<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="12" cy="11" r="4"/><path d="M4.5 25v-2a7.5 7.5 0 0 1 15 0v2z"/><path d="M21 7.5a4 4 0 0 1 0 7.5m2 3a6 6 0 0 1 4.5 5.8V25h-5"/></svg>`, render: renderDirectory },
     { id: "schedule", label: "Class Schedule", description: "See what classes are meeting in Ka Lama today.", icon: `<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="7.5" width="22" height="20" rx="4"/><path d="M10 4.5v6m12-6v6M5 13h22"/><path d="m11 20 3 3 7-7"/></svg>`, render: renderSchedule },
     { id: "events", label: "Events & News", description: "Find campus announcements, activities, and updates.", icon: `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 13h4l10-6v18l-10-6H7a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2z"/><path d="M11 19 13 27h5l-2-5m9-10a7 7 0 0 1 0 10"/></svg>`, render: renderEvents },
-    { id: "campus", label: "Campus Guide", description: "Explore campus buildings and get walking directions.", icon: `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="m4 12 12-7 12 7v2H4zM6.5 14v12m19-12v12M4 27h24"/><path d="M11 17h3v3h-3zm7 0h3v3h-3zm-7 6h3v3h-3zm7 0h3v3h-3z"/></svg>`, render: renderCampus },
+    { id: "campus", label: "Campus Map", description: "Explore campus buildings and get walking directions.", icon: `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="m4 12 12-7 12 7v2H4zM6.5 14v12m19-12v12M4 27h24"/><path d="M11 17h3v3h-3zm7 0h3v3h-3zm-7 6h3v3h-3zm7 0h3v3h-3z"/></svg>`, render: renderCampus },
+    { id: "programs", label: "Degree Programs", description: "Explore UH Maui College degrees and certificates.", icon: `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="m3 12 13-7 13 7-13 7z"/><path d="M8 15v7c4.5 4 11.5 4 16 0v-7m5-3v9"/></svg>`, render: renderDegreePrograms },
+    { id: "jobs", label: "College Jobs", description: "Browse college job opportunities through SECE.", icon: `<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="10" width="24" height="17" rx="3"/><path d="M11 10V7a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v3M4 17h24m-15-2v4h6v-4"/></svg>`, render: renderCollegeJobs },
 ];
 
 // ---------- state ----------
@@ -93,7 +95,7 @@ function renderSection(tab, el) {
     el.insertAdjacentHTML("afterbegin", `<div class="page-toolbar">
         <button type="button" class="home-button" data-action="home">
             <span class="home-button-icon" aria-hidden="true">⌂</span>
-            <span>Main menu</span>
+            <span>Return to main menu</span>
         </button>
         <span class="page-breadcrumb">
             <span class="section-mark" aria-hidden="true">${section.icon}</span>
@@ -523,6 +525,41 @@ function renderEvents(el) {
     el.innerHTML = `<h2>Events</h2><div class="sub" style="font-size:30px">Scan to see current and upcoming events.</div>` +
         qrBlock("Events & Internet Commons", K.config.eventsUrl);
     el.onclick = null;
+}
+
+function renderExternalResource(el, title, description, url, linkLabel) {
+    el.innerHTML = `<section class="resource-screen">
+      <h2>${title}</h2>
+      <p class="resource-description">${description}</p>
+      <div class="resource-content">
+        <div class="resource-link-copy">
+          <p>Scan the QR code with your phone, or open the official website.</p>
+          <a class="btn resource-link" href="${url}" target="_blank" rel="noopener noreferrer">${linkLabel}</a>
+        </div>
+        ${qrBlock(title, url, "Scan to open the official UH website.")}
+      </div>
+    </section>`;
+    el.onclick = null;
+}
+
+function renderDegreePrograms(el) {
+    renderExternalResource(
+        el,
+        "Degree Programs",
+        "Explore degree and certificate programs offered by the University of Hawaiʻi Maui College.",
+        K.config.degreeProgramsUrl,
+        "View Degree Programs"
+    );
+}
+
+function renderCollegeJobs(el) {
+    renderExternalResource(
+        el,
+        "College Jobs",
+        "Browse on-campus and off-campus job listings through the University of Hawaiʻi Student Employment and Cooperative Education system.",
+        K.config.collegeJobsUrl,
+        "Browse College Jobs"
+    );
 }
 
 // ----- Campus: pick a building, scan the QR, get walking directions on your phone -----
