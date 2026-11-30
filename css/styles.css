@@ -193,7 +193,7 @@ h2 {
 
 .menu-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 18px;
     align-content: center;
     perspective: 1200px;
@@ -256,6 +256,7 @@ h2 {
 .menu-card-schedule { --menu-tint: #cfddff; --menu-wash: #f2f5ff; --menu-ink: #315fb1; }
 .menu-card-events { --menu-tint: #ffe3a2; --menu-wash: #fff9e9; --menu-ink: #9a6900; }
 .menu-card-campus { --menu-tint: #d3e9bd; --menu-wash: #f5faed; --menu-ink: #47783a; }
+.menu-card-feedback { --menu-tint: #bce7e6; --menu-wash: #effaf9; --menu-ink: #087c78; }
 .menu-card-programs { --menu-tint: #d8c9f3; --menu-wash: #f7f3ff; --menu-ink: #6747a5; }
 .menu-card-jobs { --menu-tint: #b8dcef; --menu-wash: #f0f8fc; --menu-ink: #28678a; }
 
@@ -265,6 +266,7 @@ h2 {
 .menu-card:nth-child(5) { animation-delay: 240ms; }
 .menu-card:nth-child(6) { animation-delay: 300ms; }
 .menu-card:nth-child(7) { animation-delay: 360ms; }
+.menu-card:nth-child(8) { animation-delay: 420ms; }
 
 @keyframes menu-card-arrive {
     from { opacity: 0; transform: translateY(18px) scale(.97); }
@@ -1262,13 +1264,17 @@ svg.map .youlabel {
 }
 
 .campus-qr-modal {
-    position: fixed;
+    position: absolute;
     z-index: 1050;
-    inset: 0;
+    inset: 76px 0 0;
     display: grid;
     place-items: center;
     padding: 24px;
     background: rgba(8, 28, 38, .68);
+}
+
+#view[data-section="campus"] {
+    position: relative;
 }
 
 #view[data-section="campus"] > .page-toolbar {
@@ -1335,82 +1341,185 @@ svg.map .youlabel {
     outline-offset: 3px;
 }
 
-.resource-screen {
+.business-programs-screen,
+.job-opportunities-screen,
+.feedback-screen {
     display: flex;
     min-height: 100%;
     flex-direction: column;
-    justify-content: center;
     gap: 12px;
 }
 
-.resource-screen > h2 {
+.business-programs-screen > h2,
+.job-opportunities-screen > h2,
+.feedback-screen > h2 {
     margin-bottom: 0;
-    text-align: center;
 }
 
-.resource-description {
-    max-width: 900px;
-    margin: 0 auto;
-    color: var(--muted);
-    font-size: 20px;
-    line-height: 1.45;
-    text-align: center;
-}
-
-.resource-content {
-    display: grid;
-    width: min(100%, 1100px);
-    grid-template-columns: minmax(0, 1fr) minmax(400px, 1fr);
-    align-items: center;
-    gap: 32px;
-    margin: 0 auto;
-}
-
-.resource-link-copy {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 18px;
-    padding: 28px;
-    border: 1px solid var(--line);
-    border-radius: 22px;
-    background: var(--card);
-    box-shadow: 0 5px 16px rgba(23, 53, 67, .065);
-    text-align: center;
-}
-
-.resource-link-copy p {
+.business-programs-intro,
+.job-opportunities-intro {
     margin: 0;
     color: var(--muted);
-    font-size: 20px;
+    font-size: 18px;
+    line-height: 1.35;
+}
+
+.business-program-grid,
+.job-opportunities-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 14px;
+}
+
+.business-program-card,
+.job-opportunity-card {
+    min-width: 0;
+    padding: 18px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--card);
+    box-shadow: 0 5px 16px rgba(23, 53, 67, .065);
+}
+
+.business-program-card h3,
+.job-opportunity-card h3 {
+    margin: 0 0 8px;
+    color: var(--section-ink, var(--accent));
+    font-size: 21px;
+    line-height: 1.25;
+}
+
+.business-program-card p {
+    margin: 8px 0 12px;
+    font-size: 16px;
     line-height: 1.4;
 }
 
-.resource-link {
-    display: inline-flex;
+.business-program-card .business-program-credential {
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.business-program-card a,
+.job-opportunity-card a {
+    color: var(--section-ink, var(--accent));
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.job-opportunity-card ul {
+    display: grid;
+    gap: 5px;
+    margin: 0 0 14px;
+    padding-left: 20px;
+    font-size: 15px;
+    line-height: 1.3;
+}
+
+.live-jobs-callout {
+    display: flex;
     align-items: center;
-    justify-content: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 18px;
+    border: 1px solid #c8dfe9;
+    border-radius: 18px;
+    background: #f0f8fc;
+}
+
+.live-jobs-callout p {
+    margin: 0;
+    color: var(--ink);
+    font-size: 16px;
+}
+
+.live-jobs-callout .btn {
+    min-height: 48px;
+    padding: 10px 18px;
+    font-size: 16px;
     text-align: center;
     text-decoration: none;
+    white-space: nowrap;
 }
 
-.resource-content .qrbox {
-    gap: 12px;
+.feedback-screen {
+    width: min(100%, 1000px);
+    justify-content: center;
+    margin: 0 auto;
+}
+
+.feedback-intro {
     margin: 0;
+    color: var(--ink);
+    font-size: 24px;
+    font-weight: 700;
 }
 
-.resource-content .qrbox h2 {
+.feedback-welcome {
+    margin: -6px 0 4px;
+    color: var(--muted);
+    font-size: 18px;
+}
+
+.feedback-topics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
     margin: 0;
-    font-size: 28px;
-    text-align: center;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--card);
 }
 
-.resource-content .qrbox .qr {
-    padding: 12px;
+.feedback-topics legend {
+    padding: 0 8px;
+    color: var(--ink);
+    font-size: 17px;
+    font-weight: 700;
 }
 
-.resource-content .qrbox .url {
+.feedback-topics label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 42px;
     font-size: 16px;
+}
+
+.feedback-topics input {
+    width: 22px;
+    height: 22px;
+    flex: 0 0 auto;
+    margin: 0;
+    accent-color: var(--teal);
+}
+
+.feedback-response-label {
+    margin-top: 4px;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.feedback-screen textarea {
+    min-height: 100px;
+    margin: 0;
+    resize: vertical;
+    font-size: 18px;
+}
+
+.feedback-screen .btn:disabled {
+    opacity: .58;
+    cursor: not-allowed;
+}
+
+.feedback-status {
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
 }
 
 body.splash-active {
@@ -2313,6 +2422,21 @@ body.kiosk-active #view[data-section="campus"] {
     flex-direction: column;
 }
 
+body.kiosk-active #view[data-section="programs"],
+body.kiosk-active #view[data-section="jobs"],
+body.kiosk-active #view[data-section="feedback"] {
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
+}
+
+body.kiosk-active #view[data-section="programs"] .business-programs-screen,
+body.kiosk-active #view[data-section="jobs"] .job-opportunities-screen,
+body.kiosk-active #view[data-section="feedback"] .feedback-screen {
+    min-height: 0;
+    flex: 1 1 auto;
+}
+
 body.kiosk-active #view[data-section="campus"] > .page-toolbar {
     flex: 0 0 auto;
     margin-bottom: 8px;
@@ -2474,24 +2598,114 @@ body.kiosk-active .class-status-more {
 
 @media (max-width: 1100px) {
     .menu-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 
     .menu-card {
-        min-height: 200px;
+        min-height: 145px;
         grid-column: auto;
+        gap: 0;
+        padding: 10px 8px;
     }
 
     .menu-card-map {
-        min-height: 205px;
+        min-height: 120px;
         grid-column: 1 / -1;
         flex-direction: row;
+        gap: 16px;
+        padding: 14px 20px;
         text-align: left;
+    }
+
+    .menu-icon {
+        width: 48px;
+        height: 48px;
+        margin-bottom: 6px;
+        border-radius: 15px;
+    }
+
+    .menu-icon svg {
+        width: 28px;
+        height: 28px;
+    }
+
+    .menu-card-title {
+        margin-bottom: 4px;
+        font-size: 17px;
+    }
+
+    .menu-card-description {
+        font-size: 12px;
+        line-height: 1.2;
+    }
+
+    .menu-card-map .menu-icon {
+        width: 66px;
+        height: 66px;
+        margin: 0;
+        border-radius: 22px;
+    }
+
+    .menu-card-map .menu-icon svg {
+        width: 40px;
+        height: 40px;
+    }
+
+    .menu-card-map .menu-card-title {
+        font-size: 26px;
+    }
+
+    .menu-card-map .menu-card-description {
+        font-size: 14px;
     }
 
     .menu-card:nth-child(5) {
         width: auto;
         grid-column: auto;
+    }
+
+    body.kiosk-active main {
+        padding: 18px 22px;
+    }
+
+    body.kiosk-active .home-screen {
+        gap: 10px;
+        padding: 10px 0;
+    }
+
+    body.kiosk-active .home-heading .home-kicker {
+        margin-bottom: 4px;
+        font-size: 12px;
+    }
+
+    body.kiosk-active .home-heading h2 {
+        font-size: 28px;
+    }
+
+    body.kiosk-active .home-heading > p:last-child {
+        margin-top: 4px;
+        font-size: 14px;
+    }
+
+    .business-program-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .job-opportunities-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .business-program-card,
+    .job-opportunity-card {
+        padding: 14px;
+    }
+
+    body.kiosk-active #view .business-program-card p {
+        font-size: 15px;
+    }
+
+    body.kiosk-active #view .job-opportunity-card ul {
+        font-size: 14px;
     }
 }
 
@@ -2642,17 +2856,6 @@ body.kiosk-active .class-status-more {
         font-size: 14px;
     }
 
-    .resource-content {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 12px;
-    }
-
-    .resource-content .qrbox .qr canvas,
-    .resource-content .qrbox .qr img {
-        width: 280px !important;
-        height: 280px !important;
-    }
-
     body.kiosk-active #view .campus-map-content {
         min-height: 150px;
         grid-template-columns: minmax(0, 1fr) 140px;
@@ -2679,54 +2882,172 @@ body.kiosk-active .class-status-more {
         font-size: 13px;
     }
 
-    body.kiosk-active #view .resource-screen {
+}
+
+@media (max-width: 720px) {
+    main {
+        padding: 10px 10px;
+    }
+
+    .home-screen {
+        gap: 8px;
+        padding: 8px 0;
+    }
+
+    .home-heading .home-kicker {
+        margin-bottom: 4px;
+        font-size: 10px;
+    }
+
+    .home-heading h2 {
+        font-size: 22px;
+    }
+
+    .home-heading > p:last-child {
+        margin-top: 4px;
+        font-size: 12px;
+    }
+
+    .menu-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 8px;
     }
 
-    body.kiosk-active #view .resource-screen > h2 {
-        font-size: 25px;
+    .menu-card,
+    .menu-card-map {
+        min-height: 96px;
+        grid-column: auto;
+        gap: 4px;
+        padding: 8px 5px;
+        border-radius: 14px;
     }
 
-    body.kiosk-active #view .resource-description,
-    body.kiosk-active #view .resource-link-copy p {
-        font-size: 16px;
+    .menu-card-map {
+        min-height: 100px;
+        grid-column: 1 / -1;
+        flex-direction: row;
+        justify-content: flex-start;
+        gap: 10px;
+        padding: 10px 12px;
+        text-align: left;
     }
 
-    body.kiosk-active #view .resource-content {
+    .menu-icon,
+    .menu-card-map .menu-icon {
+        width: 36px;
+        height: 36px;
+        margin: 0 0 4px;
+        border-radius: 12px;
+    }
+
+    .menu-icon svg,
+    .menu-card-map .menu-icon svg {
+        width: 23px;
+        height: 23px;
+    }
+
+    .menu-card-copy {
+        align-items: center;
+    }
+
+    .menu-card-map .menu-card-copy {
+        align-items: flex-start;
+    }
+
+    .menu-card-title,
+    .menu-card-map .menu-card-title {
+        margin-bottom: 3px;
+        font-size: 14px;
+    }
+
+    .menu-card-description,
+    .menu-card-map .menu-card-description {
+        font-size: 10px;
+        line-height: 1.2;
+    }
+
+    .business-programs-screen,
+    .job-opportunities-screen,
+    .feedback-screen {
         gap: 8px;
     }
 
-    body.kiosk-active #view .resource-link-copy {
+    .business-program-grid,
+    .job-opportunities-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 8px;
-        padding: 12px;
     }
 
-    body.kiosk-active #view .resource-link {
-        min-height: 48px;
-        padding: 10px 16px;
+    .business-program-card,
+    .job-opportunity-card {
+        padding: 10px;
+        border-radius: 14px;
+    }
+
+    .business-program-card h3,
+    .job-opportunity-card h3 {
         font-size: 17px;
     }
 
-    body.kiosk-active #view .resource-content .qrbox {
-        gap: 6px;
-    }
-
-    body.kiosk-active #view .resource-content .qrbox h2 {
-        font-size: 20px;
-    }
-
-    body.kiosk-active #view .resource-content .qrbox .qr canvas,
-    body.kiosk-active #view .resource-content .qrbox .qr img {
-        width: 220px !important;
-        height: 220px !important;
-    }
-
-    body.kiosk-active #view .resource-content .qrbox .qr {
-        padding: 8px;
-    }
-
-    body.kiosk-active #view .resource-content .qrbox .url {
+    .business-program-card p,
+    .job-opportunity-card ul {
         font-size: 13px;
+    }
+
+    .business-programs-intro,
+    .job-opportunities-intro {
+        font-size: 14px;
+    }
+
+    .live-jobs-callout {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 8px;
+        padding: 10px;
+    }
+
+    .live-jobs-callout p {
+        font-size: 14px;
+    }
+
+    .feedback-intro {
+        font-size: 19px;
+    }
+
+    .feedback-welcome {
+        font-size: 15px;
+    }
+
+    .feedback-topics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 4px 8px;
+        padding: 10px;
+    }
+
+    .feedback-topics label {
+        font-size: 13px;
+    }
+
+    .feedback-screen textarea {
+        min-height: 72px;
+        font-size: 15px;
+    }
+}
+
+@media (min-width: 1101px) {
+    body.kiosk-active .home-screen {
+        gap: 16px;
+        padding: 16px 0;
+    }
+
+    body.kiosk-active .menu-card {
+        min-height: 180px;
+        padding: 16px 14px;
+    }
+
+    body.kiosk-active .menu-card-map {
+        min-height: 170px;
+        padding: 20px 28px;
     }
 }
 
@@ -2744,11 +3065,11 @@ body.kiosk-active .class-status-more {
     }
 
     .menu-grid {
-        grid-template-columns: minmax(0, 1fr);
+        grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 
     .menu-card-map {
-        grid-column: auto;
+        grid-column: 1 / -1;
     }
 
     .menu-card:nth-child(5) {

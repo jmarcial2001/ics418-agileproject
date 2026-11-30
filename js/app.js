@@ -9,12 +9,13 @@ if (kioskParam && K.config.kioskNodes[kioskParam]) K.config.kioskNodeId = K.conf
 
 const TABS = [
     { id: "map", label: "Find a Room", description: "Explore the building map and get step-by-step directions.", icon: `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="m4.5 8 7-3 9 3 7-3v19l-7 3-9-3-7 3z"/><path d="M11.5 5v19m9-16v19"/><path d="M16 10.5a3.3 3.3 0 0 1 3.3 3.3c0 2.3-3.3 5.3-3.3 5.3s-3.3-3-3.3-5.3a3.3 3.3 0 0 1 3.3-3.3z"/><circle cx="16" cy="13.8" r=".8"/></svg>`, render: renderMap },
+    { id: "feedback", label: "Send Feedback", description: "What would you like to see or happen more on campus? We'd love your feedback.", icon: `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 6.5h22v16H15l-7 5v-5H5z"/><path d="M10 12h12m-12 5h8"/></svg>`, render: renderFeedback },
     { id: "directory", label: "People & Offices", description: "Look up business faculty, staff, and office locations.", icon: `<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="12" cy="11" r="4"/><path d="M4.5 25v-2a7.5 7.5 0 0 1 15 0v2z"/><path d="M21 7.5a4 4 0 0 1 0 7.5m2 3a6 6 0 0 1 4.5 5.8V25h-5"/></svg>`, render: renderDirectory },
     { id: "schedule", label: "Class Schedule", description: "See what classes are meeting in Ka Lama today.", icon: `<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="7.5" width="22" height="20" rx="4"/><path d="M10 4.5v6m12-6v6M5 13h22"/><path d="m11 20 3 3 7-7"/></svg>`, render: renderSchedule },
     { id: "events", label: "Events & News", description: "Find campus announcements, activities, and updates.", icon: `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 13h4l10-6v18l-10-6H7a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2z"/><path d="M11 19 13 27h5l-2-5m9-10a7 7 0 0 1 0 10"/></svg>`, render: renderEvents },
     { id: "campus", label: "Campus Map", description: "Explore campus buildings and get walking directions.", icon: `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="m4 12 12-7 12 7v2H4zM6.5 14v12m19-12v12M4 27h24"/><path d="M11 17h3v3h-3zm7 0h3v3h-3zm-7 6h3v3h-3zm7 0h3v3h-3z"/></svg>`, render: renderCampus },
-    { id: "programs", label: "Degree Programs", description: "Explore UH Maui College degrees and certificates.", icon: `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="m3 12 13-7 13 7-13 7z"/><path d="M8 15v7c4.5 4 11.5 4 16 0v-7m5-3v9"/></svg>`, render: renderDegreePrograms },
-    { id: "jobs", label: "College Jobs", description: "Browse college job opportunities through SECE.", icon: `<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="10" width="24" height="17" rx="3"/><path d="M11 10V7a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v3M4 17h24m-15-2v4h6v-4"/></svg>`, render: renderCollegeJobs },
+    { id: "programs", label: "Business Programs", description: "Explore Business, Hospitality, Accounting, and ABIT programs.", icon: `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="m3 12 13-7 13 7-13 7z"/><path d="M8 15v7c4.5 4 11.5 4 16 0v-7m5-3v9"/></svg>`, render: renderDegreePrograms },
+    { id: "jobs", label: "Job Opportunities", description: "Explore business career paths and current job listings.", icon: `<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="10" width="24" height="17" rx="3"/><path d="M11 10V7a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v3M4 17h24m-15-2v4h6v-4"/></svg>`, render: renderCollegeJobs },
 ];
 
 // ---------- state ----------
@@ -527,39 +528,55 @@ function renderEvents(el) {
     el.onclick = null;
 }
 
-function renderExternalResource(el, title, description, url, linkLabel) {
-    el.innerHTML = `<section class="resource-screen">
-      <h2>${title}</h2>
-      <p class="resource-description">${description}</p>
-      <div class="resource-content">
-        <div class="resource-link-copy">
-          <p>Scan the QR code with your phone, or open the official website.</p>
-          <a class="btn resource-link" href="${url}" target="_blank" rel="noopener noreferrer">${linkLabel}</a>
-        </div>
-        ${qrBlock(title, url, "Scan to open the official UH website.")}
+function renderDegreePrograms(el) {
+    el.innerHTML = `<section class="business-programs-screen" aria-labelledby="business-programs-title">
+      <h2 id="business-programs-title">Business Programs</h2>
+      <p class="business-programs-intro">Explore four UH Maui College programs that prepare students for careers in business and hospitality.</p>
+      <div class="business-program-grid">${K.businessPrograms.map((program) => `
+        <article class="business-program-card">
+          <h3>${program.name}</h3>
+          <p class="business-program-credential">${program.credential}</p>
+          <p>${program.description}</p>
+          <a href="${program.url}" target="_blank" rel="noopener noreferrer">Program information</a>
+        </article>`).join("")}</div>
+    </section>`;
+    el.onclick = null;
+}
+
+function renderCollegeJobs(el) {
+    el.innerHTML = `<section class="job-opportunities-screen" aria-labelledby="job-opportunities-title">
+      <h2 id="job-opportunities-title">Job Opportunities</h2>
+      <p class="job-opportunities-intro">Career paths highlighted by UH Maui College's Business, Accounting, Hospitality & Tourism, and ABIT programs.</p>
+      <div class="job-opportunities-grid">${K.businessCareers.map((group) => `
+        <article class="job-opportunity-card">
+          <h3>${group.program}</h3>
+          <ul>${group.paths.map((path) => `<li>${path}</li>`).join("")}</ul>
+          <a href="${group.url}" target="_blank" rel="noopener noreferrer">Explore ${group.program}</a>
+        </article>`).join("")}</div>
+      <div class="live-jobs-callout">
+        <p>Looking for current student job postings? Listings change frequently.</p>
+        <a class="btn" href="${K.config.collegeJobsUrl}" target="_blank" rel="noopener noreferrer">Browse UH Student Jobs</a>
       </div>
     </section>`;
     el.onclick = null;
 }
 
-function renderDegreePrograms(el) {
-    renderExternalResource(
-        el,
-        "Degree Programs",
-        "Explore degree and certificate programs offered by the University of Hawaiʻi Maui College.",
-        K.config.degreeProgramsUrl,
-        "View Degree Programs"
-    );
-}
-
-function renderCollegeJobs(el) {
-    renderExternalResource(
-        el,
-        "College Jobs",
-        "Browse on-campus and off-campus job listings through the University of Hawaiʻi Student Employment and Cooperative Education system.",
-        K.config.collegeJobsUrl,
-        "Browse College Jobs"
-    );
+function renderFeedback(el) {
+    el.innerHTML = `<section class="feedback-screen" aria-labelledby="feedback-title">
+      <h2 id="feedback-title">Send Feedback</h2>
+      <p class="feedback-intro">What would you like to see or happen more on campus?</p>
+      <p class="feedback-welcome">We'd love your feedback.</p>
+      <fieldset class="feedback-topics">
+        <legend>What would you like more of?</legend>
+        ${["Campus events", "Student clubs", "Workshops", "Study spaces", "Food options", "Career opportunities"].map((topic) =>
+        `<label><input type="checkbox" name="feedback-topic" value="${topic}">${topic}</label>`).join("")}
+      </fieldset>
+      <label class="feedback-response-label" for="feedback-response">Anything else you'd like us to know?</label>
+      <textarea id="feedback-response" maxlength="1000" placeholder="Share your idea here" aria-describedby="feedback-status"></textarea>
+      <button class="btn" type="button" disabled>Submit feedback</button>
+      <p class="feedback-status" id="feedback-status" role="status">Feedback collection will be enabled when the shared survey service is connected.</p>
+    </section>`;
+    el.onclick = null;
 }
 
 // ----- Campus: pick a building, scan the QR, get walking directions on your phone -----
@@ -616,7 +633,7 @@ function renderCampus(el) {
     el.onclick = (e) => {
         if (e.target.closest("[data-campus-qr-close]") || e.target.matches(".campus-qr-modal")) {
             campusQrOpen = false;
-            renderCampus(el);
+            renderSection("campus", el);
             makeQRs();
             return;
         }
@@ -634,7 +651,7 @@ function renderCampus(el) {
         if (b) {
             campusDest = b.dataset.dest;
             campusQrOpen = true;
-            renderCampus(el);
+            renderSection("campus", el);
             makeQRs();
             el.querySelector("[data-campus-qr-close]")?.focus();
         }

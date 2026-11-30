@@ -8,7 +8,6 @@ window.KIOSK = {
         idleSeconds: 90,
         eventsUrl: "https://example.com/events",               // TODO
         cafeteriaUrl: "https://example.com/menu",              // TODO: full menu link
-        degreeProgramsUrl: "https://maui.hawaii.edu/programs",
         collegeJobsUrl: "https://sece.its.hawaii.edu/sece/student/jobsearch/get?keywords=&keyMatch=any&onCampus=true&_onCampus=on&campuses=9&_campuses=1&_categories=1&offCampus=true&_offCampus=on&company=&_nonUhCategories=1&_islands=1&postSince=&specialClassification=&_program=1&jobNumber=&submitted=true&authUser=false",
         campusMapUrl: "https://www.maui.hawaii.edu/assets/PDF/Campus-Map.pdf",              // TODO: exact campus map page
         // Live Google map on the Campus tab. This keyless link works as-is (satellite view of campus).
@@ -16,6 +15,55 @@ window.KIOSK = {
         campusMapEmbedUrl: "https://maps.google.com/maps?q=310+W+Kaahumanu+Ave,+Kahului,+HI+96732&t=h&z=17&output=embed",
         campusAddress: "UH Maui College, 310 W Kaahumanu Ave, Kahului, HI 96732"   // VERIFY
     },
+
+    businessPrograms: [
+        {
+            name: "Business Administration",
+            credential: "AAS · Certificate of Achievement · Certificate of Competence",
+            description: "Build skills in entrepreneurship, accounting, and business management, with options to advance a business career or start a small business.",
+            url: "https://maui.hawaii.edu/programs/busc/"
+        },
+        {
+            name: "Hospitality & Tourism",
+            credential: "AAS · Certificate of Achievement · Certificate of Competence",
+            description: "Prepare for hospitality management through an accredited program with certificate and associate-degree pathways.",
+            url: "https://maui.hawaii.edu/programs/host/"
+        },
+        {
+            name: "Accounting",
+            credential: "AAS · Certificate of Achievement",
+            description: "Learn to prepare financial statements, record transactions, process payroll, and support organizations with accounting information.",
+            url: "https://maui.hawaii.edu/programs/accounting/"
+        },
+        {
+            name: "Applied Business & Information Technology (ABIT)",
+            credential: "Bachelor of Applied Science · 121 credits",
+            description: "Combine business, entrepreneurship, and technology skills, with study areas including cybersecurity, project management, and information technology.",
+            url: "https://maui.hawaii.edu/programs/abit/"
+        }
+    ],
+    businessCareers: [
+        {
+            program: "Business Administration",
+            paths: ["Business owner", "Manager", "Retail", "Sales", "Marketing"],
+            url: "https://maui.hawaii.edu/programs/busc/"
+        },
+        {
+            program: "Accounting",
+            paths: ["Accounting clerk or assistant", "Accounts payable/receivable clerk", "Bookkeeper", "Payroll clerk", "Accounting technician", "Office manager", "Accountant or auditor with additional education"],
+            url: "https://maui.hawaii.edu/programs/accounting/"
+        },
+        {
+            program: "Hospitality & Tourism",
+            paths: ["Hospitality management", "Hotel management trainee internships"],
+            url: "https://maui.hawaii.edu/programs/host/"
+        },
+        {
+            program: "Applied Business & Information Technology (ABIT)",
+            paths: ["Business analyst", "Technology entrepreneurship", "Information technology services", "Cybersecurity", "Project management", "Artificial intelligence and machine learning"],
+            url: "https://maui.hawaii.edu/programs/abit/"
+        }
+    ],
 
     // MOCK menu. Replace with the real thing (Mon-Thu). Station names are from news articles.
     menu: {
