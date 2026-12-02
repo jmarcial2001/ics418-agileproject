@@ -303,7 +303,6 @@ const globalSearchTrigger = $("#bottom-search-trigger");
 const globalSearch = $("#global-search");
 const globalSearchInput = $("#global-search-input");
 const globalSearchResults = $("#global-search-results");
-const globalSearchKeyboard = $("#kiosk-keyboard");
 
 function normalizeKioskSearch(value) {
     return String(value)
@@ -452,22 +451,6 @@ function renderGlobalSearchResults(query) {
             <span><strong>${escapeGlobalSearchText(item.title)}</strong><span>${escapeGlobalSearchText(item.subtitle)}</span></span>
             <em>${escapeGlobalSearchText(item.category)}</em>
         </button>`).join("");
-}
-
-function renderKioskKeyboard() {
-    const rows = [
-        ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
-        ["Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"],
-        ["A", "S", "D", "F", "G", "H", "J", "K", "L"],
-        ["Z", "X", "C", "V", "B", "N", "M", "Backspace"],
-        ["Space", "Clear"],
-    ];
-    globalSearchKeyboard.innerHTML = rows.map((row) => `
-        <div class="keyboard-row">${row.map((key) => {
-            const label = key === "Backspace" ? "⌫" : key === "Clear" ? "Clear" : key === "Space" ? "Space" : key;
-            const className = key === "Space" ? "keyboard-key space" : key === "Backspace" || key === "Clear" ? "keyboard-key wide" : "keyboard-key";
-            return `<button type="button" class="${className}" data-key="${key}" aria-label="${label}">${label}</button>`;
-        }).join("")}</div>`).join("");
 }
 
 // ---------- views ----------
@@ -854,7 +837,6 @@ function renderCampus(el) {
 
 // ---------- boot ----------
 $("#building-name").textContent = `${K.config.buildingName} Building`;
-renderKioskKeyboard();
 globalSearchTrigger.addEventListener("click", openGlobalSearch);
 $("#global-search-close").addEventListener("click", closeGlobalSearch);
 globalSearchInput.addEventListener("input", () => renderGlobalSearchResults(globalSearchInput.value));
@@ -862,17 +844,6 @@ globalSearchInput.addEventListener("keydown", (event) => {
     if (event.key === "Enter" && visibleGlobalSearchItems[0]) {
         globalSearchResults.querySelector("[data-global-result]")?.click();
     }
-});
-globalSearchKeyboard.addEventListener("click", (event) => {
-    const keyButton = event.target.closest("[data-key]");
-    if (!keyButton) return;
-    const key = keyButton.dataset.key;
-    if (key === "Backspace") globalSearchInput.value = globalSearchInput.value.slice(0, -1);
-    else if (key === "Clear") globalSearchInput.value = "";
-    else if (key === "Space") globalSearchInput.value += " ";
-    else globalSearchInput.value += key;
-    renderGlobalSearchResults(globalSearchInput.value);
-    globalSearchInput.focus({ preventScroll: true });
 });
 globalSearchResults.addEventListener("click", (event) => {
     const resultButton = event.target.closest("[data-global-result]");

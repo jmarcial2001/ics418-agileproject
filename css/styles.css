@@ -2331,7 +2331,11 @@ body.kiosk-active main {
 .global-search {
     position: fixed;
     z-index: 90;
-    inset: 104px 0 0;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
     background: rgba(12, 43, 55, .48);
     backdrop-filter: blur(8px);
 }
@@ -2341,15 +2345,14 @@ body.kiosk-active main {
 }
 
 .global-search-panel {
-    position: absolute;
-    left: 50%;
-    bottom: 0;
-    width: min(1120px, calc(100% - 48px));
-    max-height: calc(100% - 20px);
-    transform: translateX(-50%);
-    border-radius: 28px 28px 0 0;
+    position: relative;
+    width: min(920px, 100%);
+    max-height: min(80vh, calc(100vh - 36px));
+    max-height: min(80dvh, calc(100dvh - 36px));
+    transform: translateY(-5vh);
+    border-radius: 28px;
     background: var(--bg);
-    box-shadow: 0 -12px 40px rgba(23, 53, 67, .22);
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .28);
     padding: 22px 28px 18px;
     overflow-y: auto;
 }
@@ -2444,43 +2447,6 @@ body.kiosk-active main {
     font-size: 14px;
     font-style: normal;
     font-weight: 700;
-}
-
-.kiosk-keyboard {
-    display: grid;
-    gap: 7px;
-    margin-top: 10px;
-}
-
-.keyboard-row {
-    display: flex;
-    justify-content: center;
-    gap: 7px;
-}
-
-.keyboard-key {
-    min-width: 62px;
-    height: 52px;
-    border: 1px solid #d5dfdc;
-    border-radius: 10px;
-    background: #fff;
-    color: var(--ink);
-    font-size: 20px;
-    font-weight: 700;
-    box-shadow: 0 3px 0 #ccd8d5;
-}
-
-.keyboard-key:active {
-    transform: translateY(2px);
-    box-shadow: 0 1px 0 #ccd8d5;
-}
-
-.keyboard-key.wide {
-    min-width: 120px;
-}
-
-.keyboard-key.space {
-    min-width: 390px;
 }
 
 body.kiosk-active svg.map .youlabel {
