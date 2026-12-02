@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="css/styles.css">
 </head>
 
-<body class="splash-active">
+<body class="splash-active kiosk-active">
     <header>
         <div class="brand" aria-label="University of Hawaiʻi Maui College">
             <img class="brand-mark" src="img/uhmc-logo.png" alt="">
@@ -68,6 +68,29 @@
             <h2 id="idle-warning-title">Are you still there?</h2>
             <p>For your privacy, this kiosk will return to the welcome screen in <strong id="idle-countdown">15</strong> seconds.</p>
             <button class="idle-stay-button" type="button" id="idle-stay">Yes, keep browsing</button>
+        </div>
+    </section>
+
+    <button class="bottom-search-trigger" id="bottom-search-trigger" type="button" aria-controls="global-search" aria-expanded="false" aria-label="Search the kiosk">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="14" cy="14" r="8"/><path d="m20 20 7 7"/></svg>
+        <span>Search the kiosk</span>
+    </button>
+
+    <section class="global-search" id="global-search" role="dialog" aria-modal="true" aria-labelledby="global-search-title" aria-hidden="true" hidden>
+        <div class="global-search-panel">
+            <div class="global-search-header">
+                <div>
+                    <p>SEARCH THE KIOSK</p>
+                    <h2 id="global-search-title">What are you looking for?</h2>
+                </div>
+                <button class="global-search-close" id="global-search-close" type="button" aria-label="Close search">Close</button>
+            </div>
+            <label class="sr-only" for="global-search-input">Search the entire kiosk</label>
+            <input type="search" id="global-search-input" placeholder="Try a name, room, program, or class…" autocomplete="off" enterkeyhint="search">
+            <div class="global-search-results" id="global-search-results" aria-live="polite">
+                <p class="global-search-placeholder">Start typing to search the kiosk.</p>
+            </div>
+            <div class="kiosk-keyboard" id="kiosk-keyboard" aria-label="On-screen keyboard"></div>
         </div>
     </section>
 

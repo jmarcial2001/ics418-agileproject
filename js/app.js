@@ -286,7 +286,7 @@ function resetIdle() {
 function showSplash() {
     clearIdleTimers();
     hideIdleWarning();
-    document.body.classList.remove("kiosk-active");
+    if (typeof closeGlobalSearch === "function") closeGlobalSearch();
     state.route = null;
     state.selected = null;
     state.floor = kioskFloor();
@@ -296,6 +296,178 @@ function showSplash() {
     splash.classList.remove("is-exiting");
     document.body.classList.add("splash-active");
     go("home", false);
+}
+
+// ---------- global kiosk search ----------
+const globalSearchTrigger = $("#bottom-search-trigger");
+const globalSearch = $("#global-search");
+const globalSearchInput = $("#global-search-input");
+const globalSearchResults = $("#global-search-results");
+const globalSearchKeyboard = $("#kiosk-keyboard");
+
+function normalizeKioskSearch(value) {
+    return String(value)
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[ʻ‘’']/g, "")
+        .toLowerCase();
+}
+
+function openGlobalSearch() {
+    globalSearch.hidden = false;
+    globalSearch.setAttribute("aria-hidden", "false");
+    globalSearchTrigger.setAttribute("aria-expanded", "true");
+    globalSearchInput.value = "";
+    renderGlobalSearchResults("");
+    requestAnimationFrame(() => globalSearchInput.focus({ preventScroll: true }));
+    resetIdle();
+}
+
+function closeGlobalSearch() {
+    globalSearch.hidden = true;
+    globalSearch.setAttribute("aria-hidden", "true");
+    globalSearchTrigger.setAttribute("aria-expanded", "false");
+    globalSearchInput.blur();
+    resetIdle();
+}
+
+function buildGlobalSearchItems() {
+    const items = [];
+
+    K.rooms.forEach((room) => {
+        const people = K.directory.filter((person) => person.room === room.id);
+        const restroomKeywords = /bathroom|restroom/i.test(room.name)
+            ? "bathroom bathrooms restroom restrooms"
+            : "";
+        items.push({
+            title: `Room ${room.id} · ${room.name}`,
+            subtitle: people.length ? people.map((person) => person.name).join(", ") : `Floor ${room.floor}`,
+            category: "Room",
+            keywords: `${room.id} ${room.name} floor ${room.floor} ${restroomKeywords} ${people.map((person) => `${person.name} ${person.title}`).join(" ")}`,
+            action: "room",
+            value: room.id,
+        });
+    });
+
+    K.directory.forEach((person) => {
+        items.push({
+            title: person.name,
+            subtitle: `${person.title} · Room ${person.room}`,
+            category: "Person",
+            keywords: `${person.name} ${person.title} ${person.room} office`,
+            action: "room",
+            value: person.room,
+        });
+    });
+
+    K.businessPrograms.forEach((program) => {
+        items.push({
+            title: program.name,
+            subtitle: program.credential,
+            category: "Program",
+            keywords: `${program.name} ${program.credential} ${program.description}`,
+            action: "tab",
+            value: "programs",
+        });
+    });
+
+    K.businessCareers.forEach((career) => {
+        items.push({
+            title: `${career.program} careers`,
+            subtitle: career.paths.slice(0, 3).join(", "),
+            category: "Jobs",
+            keywords: `${career.program} jobs career ${career.paths.join(" ")}`,
+            action: "tab",
+            value: "jobs",
+        });
+    });
+
+    K.schedule.forEach((course) => {
+        items.push({
+            title: course.course,
+            subtitle: `${course.instructor ? `${course.instructor} · ` : ""}Room ${course.room}`,
+            category: "Class",
+            keywords: `${course.course} ${course.instructor || ""} ${course.room} class schedule`,
+            action: "room",
+            value: course.room,
+        });
+    });
+
+    K.campusBuildings.forEach((building) => {
+        items.push({
+            title: building.name,
+            subtitle: "Campus location",
+            category: "Campus",
+            keywords: `${building.name} ${building.search || ""} campus building`,
+            action: "tab",
+            value: "campus",
+        });
+    });
+
+    TABS.forEach((tab) => {
+        items.push({
+            title: tab.label,
+            subtitle: tab.description,
+            category: "Kiosk",
+            keywords: `${tab.label} ${tab.description} kiosk`,
+            action: "tab",
+            value: tab.id,
+        });
+    });
+
+    return items;
+}
+
+const globalSearchItems = buildGlobalSearchItems();
+let visibleGlobalSearchItems = [];
+
+function escapeGlobalSearchText(value) {
+    return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+}
+
+function renderGlobalSearchResults(query) {
+    const words = normalizeKioskSearch(query.trim()).split(/\s+/).filter(Boolean);
+    if (!words.length) {
+        visibleGlobalSearchItems = [];
+        globalSearchResults.innerHTML = '<p class="global-search-placeholder">Start typing to search the kiosk.</p>';
+        return;
+    }
+
+    visibleGlobalSearchItems = globalSearchItems.filter((item) => {
+        const searchable = normalizeKioskSearch(item.keywords);
+        return words.every((word) => searchable.includes(word));
+    }).slice(0, 12);
+
+    if (!visibleGlobalSearchItems.length) {
+        globalSearchResults.innerHTML = '<p class="global-search-empty">No matches found. Try a room number, name, or shorter search.</p>';
+        return;
+    }
+
+    globalSearchResults.innerHTML = visibleGlobalSearchItems.map((item, index) => `
+        <button type="button" class="global-search-result" data-global-result="${index}">
+            <span><strong>${escapeGlobalSearchText(item.title)}</strong><span>${escapeGlobalSearchText(item.subtitle)}</span></span>
+            <em>${escapeGlobalSearchText(item.category)}</em>
+        </button>`).join("");
+}
+
+function renderKioskKeyboard() {
+    const rows = [
+        ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
+        ["Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"],
+        ["A", "S", "D", "F", "G", "H", "J", "K", "L"],
+        ["Z", "X", "C", "V", "B", "N", "M", "Backspace"],
+        ["Space", "Clear"],
+    ];
+    globalSearchKeyboard.innerHTML = rows.map((row) => `
+        <div class="keyboard-row">${row.map((key) => {
+            const label = key === "Backspace" ? "⌫" : key === "Clear" ? "Clear" : key === "Space" ? "Space" : key;
+            const className = key === "Space" ? "keyboard-key space" : key === "Backspace" || key === "Clear" ? "keyboard-key wide" : "keyboard-key";
+            return `<button type="button" class="${className}" data-key="${key}" aria-label="${label}">${label}</button>`;
+        }).join("")}</div>`).join("");
 }
 
 // ---------- views ----------
@@ -503,6 +675,13 @@ function qrBlock(label, url, caption) {
     return `<div class="qrbox"><h2>${label}</h2><div class="qr" data-qr="${url.replace(/&/g, "&amp;")}"></div><div class="url">${caption || url}</div></div>`;
 }
 
+function qrLink(label, url) {
+    return `<div class="qr-link">
+      <a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>
+      <div class="qr qr-mini" data-qr="${url.replace(/&/g, "&amp;")}"></div>
+    </div>`;
+}
+
 // ----- Cafeteria: mock menu on top, QR to the full menu below -----
 let menuDay = null;
 function renderCafeteria(el) {
@@ -537,10 +716,11 @@ function renderDegreePrograms(el) {
           <h3>${program.name}</h3>
           <p class="business-program-credential">${program.credential}</p>
           <p>${program.description}</p>
-          <a href="${program.url}" target="_blank" rel="noopener noreferrer">Program information</a>
+          ${qrLink("Program information", program.url)}
         </article>`).join("")}</div>
     </section>`;
     el.onclick = null;
+    makeQRs();
 }
 
 function renderCollegeJobs(el) {
@@ -555,10 +735,17 @@ function renderCollegeJobs(el) {
         </article>`).join("")}</div>
       <div class="live-jobs-callout">
         <p>Looking for current student job postings? Listings change frequently.</p>
-        <a class="btn" href="${K.config.collegeJobsUrl}" target="_blank" rel="noopener noreferrer">Browse UH Student Jobs</a>
+          <div class="live-jobs-actions">
+            <a class="btn" href="${K.config.collegeJobsUrl}" target="_blank" rel="noopener noreferrer">Browse UH Student Jobs</a>
+            <div class="live-jobs-scan">
+              <div class="qr" data-qr="${K.config.collegeJobsUrl.replace(/&/g, "&amp;")}"></div>
+              <span>Or scan</span>
+            </div>
+          </div>
       </div>
     </section>`;
     el.onclick = null;
+    makeQRs();
 }
 
 function renderFeedback(el) {
@@ -667,6 +854,35 @@ function renderCampus(el) {
 
 // ---------- boot ----------
 $("#building-name").textContent = `${K.config.buildingName} Building`;
+renderKioskKeyboard();
+globalSearchTrigger.addEventListener("click", openGlobalSearch);
+$("#global-search-close").addEventListener("click", closeGlobalSearch);
+globalSearchInput.addEventListener("input", () => renderGlobalSearchResults(globalSearchInput.value));
+globalSearchInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && visibleGlobalSearchItems[0]) {
+        globalSearchResults.querySelector("[data-global-result]")?.click();
+    }
+});
+globalSearchKeyboard.addEventListener("click", (event) => {
+    const keyButton = event.target.closest("[data-key]");
+    if (!keyButton) return;
+    const key = keyButton.dataset.key;
+    if (key === "Backspace") globalSearchInput.value = globalSearchInput.value.slice(0, -1);
+    else if (key === "Clear") globalSearchInput.value = "";
+    else if (key === "Space") globalSearchInput.value += " ";
+    else globalSearchInput.value += key;
+    renderGlobalSearchResults(globalSearchInput.value);
+    globalSearchInput.focus({ preventScroll: true });
+});
+globalSearchResults.addEventListener("click", (event) => {
+    const resultButton = event.target.closest("[data-global-result]");
+    if (!resultButton) return;
+    const item = visibleGlobalSearchItems[Number(resultButton.dataset.globalResult)];
+    if (!item) return;
+    closeGlobalSearch();
+    if (item.action === "room") showRoute(item.value);
+    else void transitionTo(item.value);
+});
 tick();
 setInterval(tick, 30000);
 syncOnlineClock();
