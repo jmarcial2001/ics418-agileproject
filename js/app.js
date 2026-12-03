@@ -768,17 +768,77 @@ function renderEvents(el) {
 }
 
 function renderDegreePrograms(el) {
-    el.innerHTML = `<section class="business-programs-screen" aria-labelledby="business-programs-title">
-      <h2 id="business-programs-title">Business Programs</h2>
-      <p class="business-programs-intro">Explore four UH Maui College programs that prepare students for careers in business and hospitality.</p>
-      <div class="business-program-grid">${K.businessPrograms.map((program) => `
-        <article class="business-program-card">
-          <h3>${program.name}</h3>
-          <p class="business-program-credential">${program.credential}</p>
-          <p>${program.description}</p>
-          ${qrLink("Program information", program.url)}
-        </article>`).join("")}</div>
-    </section>`;
+    const defaults = K.businessPrograms.map(program => ({
+        name: program.name,
+        degree: program.credential,
+        description: program.description,
+        link: program.url
+    }));
+
+    let programs = defaults;
+
+    try {
+        const stored = localStorage.getItem("kaLamaPrograms");
+        if (stored !== null) {
+            const saved = JSON.parse(stored);
+            if (Array.isArray(saved)) {
+                programs = saved;
+            }
+        }
+    } catch (error) {
+        console.error("Unable to load programs:", error);
+    }
+
+    el.innerHTML = `
+        <section class="business-programs-screen"
+            aria-labelledby="business-programs-title">
+            <h2 id="business-programs-title">Business Programs</h2>
+            <p class="business-programs-intro">
+                Explore UH Maui College programs that prepare
+                students for careers in business and hospitality.
+            </p>
+            <div class="business-program-grid"></div>
+        </section>
+    `;
+
+    const grid = el.querySelector(".business-program-grid");
+
+    if (programs.length === 0) {
+        grid.textContent = "No programs posted at this time.";
+    }
+
+    programs.forEach(program => {
+        const card = document.createElement("article");
+        card.className = "business-program-card";
+
+        const name = document.createElement("h3");
+        name.textContent = program.name;
+
+        const degree = document.createElement("p");
+        degree.className = "business-program-credential";
+        degree.textContent = program.degree;
+
+        const description = document.createElement("p");
+        description.textContent = program.description;
+
+        card.append(name, degree, description);
+
+        try {
+            const url = new URL(program.link);
+            if (url.protocol === "https:" ||
+                url.protocol === "http:") {
+                card.insertAdjacentHTML(
+                    "beforeend",
+                    qrLink("Program information", url.href)
+                );
+            }
+        } catch (error) {
+            // Skip missing or invalid links.
+        }
+
+        grid.appendChild(card);
+    });
+
     el.onclick = null;
     makeQRs();
 }

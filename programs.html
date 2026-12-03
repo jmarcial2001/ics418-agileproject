@@ -203,7 +203,7 @@
     </div>
 
   </main>
-
+  <script src="data/data.js"></script>
   <script>
     const storageKey = "kaLamaPrograms";
     let editingIndex = null;
@@ -215,18 +215,28 @@
       document.getElementById("description");
     const linkInput = document.getElementById("link");
     const message = document.getElementById("message");
-
+    
     function getPrograms() {
-      try {
-        const saved = JSON.parse(
-          localStorage.getItem(storageKey) || "[]"
-        );
-        return Array.isArray(saved) ? saved : [];
-      } catch (error) {
-        return [];
-      }
+  const defaults = window.KIOSK.businessPrograms.map(program => ({
+    name: program.name,
+    degree: program.credential,
+    description: program.description,
+    link: program.url
+  }));
+
+  try {
+    const stored = localStorage.getItem(storageKey);
+
+    if (stored === null) {
+      return defaults;
     }
 
+    const saved = JSON.parse(stored);
+    return Array.isArray(saved) ? saved : defaults;
+  } catch (error) {
+    return defaults;
+  }
+}
     function savePrograms(items) {
       try {
         localStorage.setItem(
