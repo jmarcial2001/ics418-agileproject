@@ -522,10 +522,87 @@ function renderCafeteria(el) {
     };
 }
 
+
+
 function renderEvents(el) {
-    el.innerHTML = `<h2>Events</h2><div class="sub" style="font-size:30px">Scan to see current and upcoming events.</div>` +
-        qrBlock("Events & Internet Commons", K.config.eventsUrl);
+    function loadItems(key) {
+        try {
+            const items = JSON.parse(
+                localStorage.getItem(key) || "[]"
+            );
+            return Array.isArray(items) ? items : [];
+        } catch (error) {
+            console.error("Unable to load:", key, error);
+            return [];
+        }
+    }
+
+    const events = loadItems("kaLamaEvents");
+    const announcements = loadItems("kaLamaAnnouncements");
+
+    el.innerHTML = `
+        <h2>Events & News</h2>
+
+        <h3>Upcoming Events</h3>
+        <div id="kiosk-events"></div>
+
+        <h3>Campus Announcements</h3>
+        <div id="kiosk-announcements"></div>
+    `;
+
+    function displayItems(items, containerId, emptyMessage) {
+        const container = el.querySelector(containerId);
+
+        if (items.length === 0) {
+            container.textContent = emptyMessage;
+            return;
+        }
+
+        items.forEach(item => {
+            const card = document.createElement("div");
+            card.className = "card";
+
+            const content = document.createElement("div");
+
+            const title = document.createElement("h3");
+            title.textContent = item.title;
+
+            const details = document.createElement("p");
+            details.className = "sub";
+            details.textContent = [
+                item.date,
+                item.time,
+                item.location
+            ].filter(Boolean).join(" · ");
+
+            const description = document.createElement("p");
+            description.textContent = item.description || "";
+
+            content.append(title, details, description);
+            card.appendChild(content);
+            container.appendChild(card);
+        });
+    }
+
+    displayItems(
+        events,
+        "#kiosk-events",
+        "No events posted at this time."
+    );
+
+    displayItems(
+        announcements,
+        "#kiosk-announcements",
+        "No announcements posted at this time."
+    );
+
+    el.insertAdjacentHTML(
+        "beforeend",
+        qrBlock("Events & Internet Commons", K.config.eventsUrl)
+    );
+
     el.onclick = null;
+    el.onkeydown = null;
 }
 
 function renderDegreePrograms(el) {
