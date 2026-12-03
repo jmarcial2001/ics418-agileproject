@@ -895,6 +895,72 @@ function renderCollegeJobs(el) {
       </div>
     </section>`;
     el.onclick = null;
+
+    const section = document.createElement("section");
+    section.className = "current-job-postings";
+
+    const heading = document.createElement("h2");
+    heading.textContent = "Current Job Postings";
+    section.appendChild(heading);
+
+    let jobs = [];
+
+    try {
+        const saved = JSON.parse(
+            localStorage.getItem("kaLamaJobs") || "[]"
+        );
+        if (Array.isArray(saved)) jobs = saved;
+    } catch (error) {
+        console.error("Unable to load jobs:", error);
+    }
+
+    const grid = document.createElement("div");
+    grid.className = "job-opportunities-grid";
+
+    if (!jobs.length) {
+        grid.textContent = "No current job postings.";
+    }
+
+    jobs.forEach(job => {
+        const card = document.createElement("article");
+        card.className = "job-opportunity-card";
+
+        const title = document.createElement("h3");
+        title.textContent = job.title;
+        card.appendChild(title);
+
+        [
+            job.employer,
+            job.type,
+            job.description,
+            job.deadline
+                ? "Apply by: " + job.deadline
+                : ""
+        ].filter(Boolean).forEach(value => {
+            const p = document.createElement("p");
+            p.textContent = value;
+            card.appendChild(p);
+        });
+
+        try {
+            const url = new URL(job.link);
+
+            if (["https:", "http:"].includes(url.protocol)) {
+                card.insertAdjacentHTML(
+                    "beforeend",
+                    qrLink("Apply for this job", url.href)
+                );
+            }
+        } catch (error) {
+            // No valid application link.
+        }
+
+        grid.appendChild(card);
+    });
+
+    section.appendChild(grid);
+    el.prepend(section);
+
     makeQRs();
 }
 
