@@ -208,8 +208,8 @@
 
   </main>
   <script src="data/data.js"></script>
-  <script>
-    const storageKey = "kaLamaPrograms";
+  <script type="module">
+    import { loadData, saveData } from "./js/shared-data.js";
     let editingIndex = null;
 
     const form = document.getElementById("program-form");
@@ -220,37 +220,40 @@
     const linkInput = document.getElementById("link");
     const message = document.getElementById("message");
     
+
+    const defaultPrograms = window.KIOSK.businessPrograms.map(program => ({
+      name: program.name,
+      degree: program.credential,
+      description: program.description,
+      link: program.url
+    }));
+
+    let cachedPrograms = [];
+    let saving = false;
+
     function getPrograms() {
-  const defaults = window.KIOSK.businessPrograms.map(program => ({
-    name: program.name,
-    degree: program.credential,
-    description: program.description,
-    link: program.url
-  }));
-
-  try {
-    const stored = localStorage.getItem(storageKey);
-
-    if (stored === null) {
-      return defaults;
+      return structuredClone(cachedPrograms);
     }
 
-    const saved = JSON.parse(stored);
-    return Array.isArray(saved) ? saved : defaults;
-  } catch (error) {
-    return defaults;
-  }
-}
-    function savePrograms(items) {
+    async function savePrograms(items) {
+      if (saving) return false;
+
+      saving = true;
+      form.inert = true;
+      document.getElementById("program-list").inert = true;
+
       try {
-        localStorage.setItem(
-          storageKey,
-          JSON.stringify(items)
-        );
+        await saveData("programs", items);
+        cachedPrograms = structuredClone(items);
         return true;
       } catch (error) {
-        alert("Unable to save programs in this browser.");
+        console.error(error);
+        alert("Unable to save programs to Firebase.");
         return false;
+      } finally {
+        saving = false;
+        form.inert = false;
+        document.getElementById("program-list").inert = false;
       }
     }
 
@@ -266,7 +269,7 @@
         .classList.add("hidden");
     }
 
-    form.addEventListener("submit", function(event) {
+    form.addEventListener("submit", async function(event) {
       event.preventDefault();
 
       const name = nameInput.value.trim();
@@ -296,7 +299,7 @@
         programs.push(program);
       }
 
-      if (!savePrograms(programs)) {
+      if (!(await savePrograms(programs))) {
         return;
       }
 
@@ -336,7 +339,7 @@
 
         card.append(heading, degree, description);
 
-        if (item.link) {
+        if (item.link && /^https?:\\/\\//i.test(item.link)) {
           const link = document.createElement("a");
           link.textContent = "Visit Program Website";
           link.href = item.link;
@@ -399,7 +402,7 @@
       nameInput.focus();
     }
 
-    function deleteProgram(index) {
+    async function deleteProgram(index) {
       const programs = getPrograms();
       const item = programs[index];
 
@@ -413,7 +416,7 @@
 
       programs.splice(index, 1);
 
-      if (!savePrograms(programs)) {
+      if (!(await savePrograms(programs))) {
         return;
       }
 
@@ -429,7 +432,24 @@
         message.textContent = "";
       });
 
-    displayPrograms();
+
+    form.inert = true;
+
+    try {
+      cachedPrograms = await loadData(
+        "programs",
+        defaultPrograms
+      );
+
+      displayPrograms();
+      form.inert = false;
+
+    } catch (error) {
+      console.error(error);
+      message.textContent =
+        "Unable to connect to Firebase. Please refresh.";
+    }
+
   </script>
 
 </body>

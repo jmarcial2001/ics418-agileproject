@@ -200,9 +200,8 @@
   </main>
 
   <script src="data/data.js"></script>
-  <script>
-
-    const storageKey = "kaLamaRooms";
+  <script type="module">
+    import { loadData, saveData } from "./js/shared-data.js";
     let editingIndex = null;
 
     const form = document.getElementById("room-form");
@@ -223,19 +222,13 @@
       }));
     }
 
+
+    let cachedRooms = [];
+    let saving = false;
+
     function getRooms() {
-      let saved = [];
-
-      try {
-        saved = JSON.parse(
-          localStorage.getItem(storageKey) || "[]"
-        );
-      } catch (error) {}
-
-      if (!Array.isArray(saved)) saved = [];
-
       return defaultRooms().map(original => {
-        const updated = saved.find(
+        const updated = cachedRooms.find(
           item => item && item.room === original.room
         );
 
@@ -247,16 +240,40 @@
       });
     }
 
-    function saveRooms(rooms) {
+    async function saveRooms(rooms) {
+      if (saving) return false;
+
+      saving = true;
+      form.inert = true;
+      document.getElementById("room-list").inert = true;
+
       try {
-        localStorage.setItem(
-          storageKey,
-          JSON.stringify(rooms)
-        );
+        const defaults = defaultRooms();
+
+        const updates = rooms.filter(room => {
+          const original = defaults.find(
+            item => item.room === room.room
+          );
+
+          return original && (
+            room.type !== original.type ||
+            room.description !== original.description
+          );
+        });
+
+        await saveData("rooms", updates);
+        cachedRooms = structuredClone(updates);
         return true;
+
       } catch (error) {
-        alert("Unable to save rooms in this browser.");
+        console.error(error);
+        alert("Unable to save room updates to Firebase.");
         return false;
+
+      } finally {
+        saving = false;
+        form.inert = false;
+        document.getElementById("room-list").inert = false;
       }
     }
 
@@ -269,7 +286,7 @@
       saveRoom();
     });
 
-    function saveRoom() {
+    async function saveRoom() {
       if (editingIndex === null) {
         alert("Please select an existing room to edit.");
         return;
@@ -290,7 +307,7 @@
       item.type = typeInput.value;
       item.description = description;
 
-      if (!saveRooms(rooms)) return;
+      if (!(await saveRooms(rooms))) return;
 
       cancelEdit();
       displayRooms();
@@ -397,7 +414,7 @@
       descriptionInput.focus();
     }
 
-    function deleteRoom(index) {
+    async function deleteRoom(index) {
       const rooms = getRooms();
       const item = rooms[index];
 
@@ -411,7 +428,7 @@
         room => room.room === item.room
       );
 
-      if (!saveRooms(rooms)) return;
+      if (!(await saveRooms(rooms))) return;
 
       cancelEdit();
       displayRooms();
@@ -439,8 +456,18 @@
 
     roomInput.readOnly = true;
     floorInput.disabled = true;
+
     cancelEdit();
-    displayRooms();
+    form.inert = true;
+
+    try {
+      cachedRooms = await loadData("rooms");
+      displayRooms();
+      form.inert = false;
+    } catch (error) {
+      console.error(error);
+      showMessage("Unable to connect to Firebase. Please refresh.");
+    }
 
   </script>
 

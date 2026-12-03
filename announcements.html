@@ -192,8 +192,8 @@
 
   </main>
 
-  <script>
-    const storageKey = "kaLamaAnnouncements";
+  <script type="module">
+    import { loadData, saveData } from "./js/shared-data.js";
     let editingIndex = null;
 
     const form = document.getElementById("announcement-form");
@@ -203,27 +203,33 @@
     const dateInput = document.getElementById("date");
     const message = document.getElementById("message");
 
+
+    let cachedAnnouncements = [];
+    let saving = false;
+
     function getAnnouncements() {
-      try {
-        const saved = JSON.parse(
-          localStorage.getItem(storageKey) || "[]"
-        );
-        return Array.isArray(saved) ? saved : [];
-      } catch (error) {
-        return [];
-      }
+      return structuredClone(cachedAnnouncements);
     }
 
-    function saveAnnouncements(items) {
+    async function saveAnnouncements(items) {
+      if (saving) return false;
+
+      saving = true;
+      form.inert = true;
+      document.getElementById("announcement-list").inert = true;
+
       try {
-        localStorage.setItem(
-          storageKey,
-          JSON.stringify(items)
-        );
+        await saveData("announcements", items);
+        cachedAnnouncements = structuredClone(items);
         return true;
       } catch (error) {
-        alert("Unable to save announcements in this browser.");
+        console.error(error);
+        alert("Unable to save announcements to Firebase.");
         return false;
+      } finally {
+        saving = false;
+        form.inert = false;
+        document.getElementById("announcement-list").inert = false;
       }
     }
 
@@ -239,7 +245,7 @@
         .classList.add("hidden");
     }
 
-    form.addEventListener("submit", function(event) {
+    form.addEventListener("submit", async function(event) {
       event.preventDefault();
 
       const title = titleInput.value.trim();
@@ -267,7 +273,7 @@
         announcements.push(announcement);
       }
 
-      if (!saveAnnouncements(announcements)) {
+      if (!(await saveAnnouncements(announcements))) {
         return;
       }
 
@@ -355,7 +361,7 @@
       titleInput.focus();
     }
 
-    function deleteAnnouncement(index) {
+    async function deleteAnnouncement(index) {
       const announcements = getAnnouncements();
       const item = announcements[index];
 
@@ -371,7 +377,7 @@
 
       announcements.splice(index, 1);
 
-      if (!saveAnnouncements(announcements)) {
+      if (!(await saveAnnouncements(announcements))) {
         return;
       }
 
@@ -386,7 +392,18 @@
         message.textContent = "";
       });
 
-    displayAnnouncements();
+
+    form.inert = true;
+
+    try {
+      cachedAnnouncements = await loadData("announcements");
+      displayAnnouncements();
+      form.inert = false;
+    } catch (error) {
+      console.error(error);
+      message.textContent =
+        "Unable to connect to Firebase. Please refresh.";
+    }
   </script>
 
 </body>

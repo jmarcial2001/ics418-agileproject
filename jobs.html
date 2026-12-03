@@ -124,8 +124,8 @@ button {
 
 </main>
 
-<script>
-const storageKey = "kaLamaJobs";
+<script type="module">
+import { loadData, saveData } from "./js/shared-data.js";
 let editingIndex = null;
 
 const form = document.getElementById("job-form");
@@ -134,24 +134,35 @@ const fields = [
   "description", "deadline", "link"
 ];
 
+
+let cachedJobs = [];
+let saving = false;
+
 function getJobs() {
-  try {
-    const jobs = JSON.parse(
-      localStorage.getItem(storageKey) || "[]"
-    );
-    return Array.isArray(jobs) ? jobs : [];
-  } catch (error) {
-    return [];
-  }
+  return structuredClone(cachedJobs);
 }
 
-function saveJobs(jobs) {
+async function saveJobs(jobs) {
+  if (saving) return false;
+
+  saving = true;
+  form.inert = true;
+  document.getElementById("job-list").inert = true;
+
   try {
-    localStorage.setItem(storageKey, JSON.stringify(jobs));
+    await saveData("jobs", jobs);
+    cachedJobs = structuredClone(jobs);
     return true;
+
   } catch (error) {
-    alert("Unable to save job postings.");
+    console.error(error);
+    alert("Unable to save job postings to Firebase.");
     return false;
+
+  } finally {
+    saving = false;
+    form.inert = false;
+    document.getElementById("job-list").inert = false;
   }
 }
 
@@ -159,7 +170,7 @@ function showMessage(message) {
   document.getElementById("message").textContent = message;
 }
 
-form.addEventListener("submit", event => {
+form.addEventListener("submit", async event => {
   event.preventDefault();
 
   const job = {};
@@ -194,7 +205,7 @@ form.addEventListener("submit", event => {
     jobs.push(job);
   }
 
-  if (!saveJobs(jobs)) return;
+  if (!(await saveJobs(jobs))) return;
 
   cancelEdit();
   displayJobs();
@@ -271,14 +282,14 @@ function editJob(index) {
   window.scrollTo({top: 0, behavior: "smooth"});
 }
 
-function deleteJob(index) {
+async function deleteJob(index) {
   const jobs = getJobs();
 
   if (!confirm("Delete this job opportunity?")) return;
 
   jobs.splice(index, 1);
 
-  if (!saveJobs(jobs)) return;
+  if (!(await saveJobs(jobs))) return;
 
   cancelEdit();
   displayJobs();
@@ -302,7 +313,19 @@ function cancelEdit() {
 document.getElementById("cancel-btn")
   .addEventListener("click", cancelEdit);
 
-displayJobs();
+
+form.inert = true;
+
+try {
+  cachedJobs = await loadData("jobs");
+  displayJobs();
+  form.inert = false;
+
+} catch (error) {
+  console.error(error);
+  showMessage("Unable to connect to Firebase. Please refresh.");
+}
+
 </script>
 
 </body>

@@ -203,8 +203,8 @@
 
   </main>
 
-  <script>
-    const storageKey = "kaLamaEvents";
+  <script type="module">
+    import { loadData, saveData } from "./js/shared-data.js";
     let editingIndex = null;
 
     const form = document.getElementById("event-form");
@@ -217,27 +217,33 @@
       document.getElementById("description");
     const message = document.getElementById("message");
 
+
+    let cachedEvents = [];
+    let saving = false;
+
     function getEvents() {
-      try {
-        const saved = JSON.parse(
-          localStorage.getItem(storageKey) || "[]"
-        );
-        return Array.isArray(saved) ? saved : [];
-      } catch (error) {
-        return [];
-      }
+      return structuredClone(cachedEvents);
     }
 
-    function saveEvents(items) {
+    async function saveEvents(items) {
+      if (saving) return false;
+
+      saving = true;
+      document.getElementById("save-btn").disabled = true;
+      document.getElementById("event-list").inert = true;
+
       try {
-        localStorage.setItem(
-          storageKey,
-          JSON.stringify(items)
-        );
+        await saveData("events", items);
+        cachedEvents = structuredClone(items);
         return true;
       } catch (error) {
-        alert("Unable to save events in this browser.");
+        console.error(error);
+        alert("Unable to save events to Firebase.");
         return false;
+      } finally {
+        saving = false;
+        document.getElementById("save-btn").disabled = false;
+        document.getElementById("event-list").inert = false;
       }
     }
 
@@ -253,7 +259,7 @@
         .classList.add("hidden");
     }
 
-    form.addEventListener("submit", function(event) {
+    form.addEventListener("submit", async function(event) {
       event.preventDefault();
 
       const title = titleInput.value.trim();
@@ -285,7 +291,7 @@
         events.push(newEvent);
       }
 
-      if (!saveEvents(events)) {
+      if (!(await saveEvents(events))) {
         return;
       }
 
@@ -394,7 +400,7 @@
       titleInput.focus();
     }
 
-    function deleteEvent(index) {
+    async function deleteEvent(index) {
       const events = getEvents();
       const item = events[index];
 
@@ -408,7 +414,7 @@
 
       events.splice(index, 1);
 
-      if (!saveEvents(events)) {
+      if (!(await saveEvents(events))) {
         return;
       }
 
@@ -424,7 +430,18 @@
         message.textContent = "";
       });
 
-    displayEvents();
+
+    form.inert = true;
+
+    try {
+      cachedEvents = await loadData("events");
+      displayEvents();
+      form.inert = false;
+    } catch (error) {
+      console.error(error);
+      message.textContent =
+        "Unable to connect to Firebase. Please refresh.";
+    }
   </script>
 
 </body>
