@@ -1,33 +1,48 @@
 const K = window.KIOSK;
 
+
+const originalRooms = structuredClone(K.rooms);
+
+const sharedContent = {
+    events: [],
+    announcements: [],
+    rooms: [],
+    programs: K.businessPrograms.map(program => ({
+        name: program.name,
+        degree: program.credential,
+        description: program.description,
+        link: program.url
+    })),
+    jobs: []
+};
+
 function applyRoomUpdates() {
-    try {
-        const saved = JSON.parse(
-            localStorage.getItem("kaLamaRooms") || "[]"
+    K.rooms.forEach(room => {
+        const original = originalRooms.find(
+            item => item.id === room.id
         );
 
-        if (!Array.isArray(saved)) return;
+        if (!original) return;
 
-        K.rooms.forEach(room => {
-            const updated = saved.find(
-                item => item && item.room === String(room.id)
-            );
+        room.name = original.name;
+        delete room.adminType;
 
-            if (!updated) return;
+        const updated = sharedContent.rooms.find(
+            item => item && item.room === String(room.id)
+        );
 
-            if (typeof updated.description === "string" &&
-                updated.description.trim()) {
-                room.name = updated.description.trim();
-            }
+        if (!updated) return;
 
-            room.adminType = updated.type;
-        });
-    } catch (error) {
-        console.error("Unable to load room updates:", error);
-    }
+        if (typeof updated.description === "string" &&
+            updated.description.trim()) {
+            room.name = updated.description.trim();
+        }
+
+        room.adminType = updated.type;
+    });
 }
 
-applyRoomUpdates();
+
 
 const $ = (s) => document.querySelector(s);
 const splash = $("#splash");
@@ -447,7 +462,7 @@ function buildGlobalSearchItems() {
     return items;
 }
 
-const globalSearchItems = buildGlobalSearchItems();
+let globalSearchItems = buildGlobalSearchItems();
 let visibleGlobalSearchItems = [];
 
 function escapeGlobalSearchText(value) {
@@ -717,20 +732,9 @@ function renderCafeteria(el) {
 
 
 function renderEvents(el) {
-    function loadItems(key) {
-        try {
-            const items = JSON.parse(
-                localStorage.getItem(key) || "[]"
-            );
-            return Array.isArray(items) ? items : [];
-        } catch (error) {
-            console.error("Unable to load:", key, error);
-            return [];
-        }
-    }
 
-    const events = loadItems("kaLamaEvents");
-    const announcements = loadItems("kaLamaAnnouncements");
+    const events = sharedContent.events;
+    const announcements = sharedContent.announcements;
 
     el.innerHTML = `
         <h2>Events & News</h2>
@@ -798,26 +802,8 @@ function renderEvents(el) {
 }
 
 function renderDegreePrograms(el) {
-    const defaults = K.businessPrograms.map(program => ({
-        name: program.name,
-        degree: program.credential,
-        description: program.description,
-        link: program.url
-    }));
 
-    let programs = defaults;
-
-    try {
-        const stored = localStorage.getItem("kaLamaPrograms");
-        if (stored !== null) {
-            const saved = JSON.parse(stored);
-            if (Array.isArray(saved)) {
-                programs = saved;
-            }
-        }
-    } catch (error) {
-        console.error("Unable to load programs:", error);
-    }
+    const programs = sharedContent.programs;
 
     el.innerHTML = `
         <section class="business-programs-screen"
@@ -903,16 +889,8 @@ function renderCollegeJobs(el) {
     heading.textContent = "Current Job Postings";
     section.appendChild(heading);
 
-    let jobs = [];
 
-    try {
-        const saved = JSON.parse(
-            localStorage.getItem("kaLamaJobs") || "[]"
-        );
-        if (Array.isArray(saved)) jobs = saved;
-    } catch (error) {
-        console.error("Unable to load jobs:", error);
-    }
+    const jobs = sharedContent.jobs;
 
     const grid = document.createElement("div");
     grid.className = "job-opportunities-grid";
@@ -1114,3 +1092,62 @@ idleWarning.querySelector("#idle-stay").addEventListener("click", resetIdle);
         resetIdle();
     }, { passive: true });
 });
+
+ // ---------- Firebase live synchronization ----------
+
+async function connectLiveContent() {
+    try {
+        const { watchData } = await import("./shared-data.js");
+
+        const sections = {
+            events: ["events"],
+            announcements: ["events"],
+            rooms: ["map", "directory"],
+            programs: ["programs"],
+            jobs: ["jobs"]
+        };
+
+        Object.keys(sections).forEach(collection => {
+            const defaults = structuredClone(
+                sharedContent[collection]
+            );
+
+            watchData(collection, items => {
+                sharedContent[collection] = items;
+
+                if (collection === "rooms") {
+                    applyRoomUpdates();
+                    globalSearchItems = buildGlobalSearchItems();
+
+                    renderGlobalSearchResults(
+                        globalSearchInput.value
+                    );
+                }
+
+                if (sections[collection].includes(state.tab)) {
+                    const view = $("#view");
+                    const scrollPosition = view.scrollTop;
+
+                    renderSection(state.tab, view);
+                    makeQRs();
+
+                    view.scrollTop = scrollPosition;
+                }
+
+                console.log("Firebase synced:", collection);
+
+            }, defaults, error => {
+                console.error(
+                    "Firebase synchronization failed:",
+                    collection,
+                    error
+                );
+            });
+        });
+
+    } catch (error) {
+        console.error("Unable to connect live content:", error);
+    }
+}
+
+connectLiveContent();

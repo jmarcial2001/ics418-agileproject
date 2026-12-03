@@ -339,7 +339,7 @@
 
         card.append(heading, degree, description);
 
-        if (item.link && /^https?:\\/\\//i.test(item.link)) {
+          if (item.link && /^https?:\/\//i.test(item.link)) {
           const link = document.createElement("a");
           link.textContent = "Visit Program Website";
           link.href = item.link;
