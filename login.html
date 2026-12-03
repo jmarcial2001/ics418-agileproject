@@ -1,0 +1,243 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ka Lama Kiosk | Administrator Login</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f2f4f7;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .login-card {
+            background: white;
+            width: 100%;
+            max-width: 450px;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.12);
+        }
+
+        .header {
+            background: #153d68;
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            margin: 0 0 10px;
+        }
+
+        .header p {
+            margin: 0;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        input {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #ccc;
+            border-radius: 7px;
+            font-size: 16px;
+            margin-bottom: 20px;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background: #153d68;
+            color: white;
+            border: none;
+            border-radius: 7px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #20558c;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
+        .forgot {
+            background: transparent;
+            color: #153d68;
+            margin-top: 10px;
+        }
+
+        .forgot:hover {
+            background: #eef2f7;
+        }
+
+        #message {
+            text-align: center;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .footer {
+            text-align: center;
+            color: #666;
+            font-size: 13px;
+            padding: 0 20px 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="login-card">
+        <div class="header">
+            <h1>Ka Lama Kiosk</h1>
+            <p>UH Maui College</p>
+        </div>
+
+        <div class="content">
+            <h2>Administrator Login</h2>
+            <p>Sign in to manage kiosk information.</p>
+
+            <form id="login-form">
+                <label for="email">Email Address</label>
+                <input type="email" id="email"
+                    autocomplete="username" required>
+
+                <label for="password">Password</label>
+                <input type="password" id="password"
+                    autocomplete="current-password" required>
+
+                <button type="submit" id="login-btn">
+                    Sign In
+                </button>
+            </form>
+
+            <button class="forgot" id="forgot-btn">
+                Forgot Password?
+            </button>
+
+            <p id="message" role="status"></p>
+        </div>
+
+        <div class="footer">
+            Authorized personnel only<br>
+            UH Maui College — Ka Lama Building
+        </div>
+    </div>
+
+    <script type="module">
+        import { auth, db } from "./js/firebase-config.js";
+
+        import {
+            signInWithEmailAndPassword,
+            sendPasswordResetEmail,
+            signOut
+        } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+
+        import {
+            ref,
+            get
+        } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+
+        const form = document.getElementById("login-form");
+        const email = document.getElementById("email");
+        const password = document.getElementById("password");
+        const message = document.getElementById("message");
+        const loginBtn = document.getElementById("login-btn");
+
+        function showMessage(text, success = false) {
+            message.textContent = text;
+            message.style.color = success ? "green" : "red";
+        }
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+
+            loginBtn.disabled = true;
+            loginBtn.textContent = "Signing in...";
+            message.textContent = "";
+
+            try {
+                const result = await signInWithEmailAndPassword(
+                    auth,
+                    email.value.trim(),
+                    password.value
+                );
+
+                const adminSnapshot = await get(
+                    ref(db, "admins/" + result.user.uid)
+                );
+
+                if (adminSnapshot.val() !== true) {
+                    await signOut(auth);
+                    showMessage("You are not authorized to access this dashboard.");
+                    return;
+                }
+
+                showMessage("Login successful!", true);
+                window.location.replace("admin.html");
+
+            } catch (error) {
+                if (auth.currentUser) {
+                    await signOut(auth).catch(() => {});
+                }
+                showMessage("Unable to sign in. Check your credentials or connection.");
+                console.error(error.code);
+
+            } finally {
+                loginBtn.disabled = false;
+                loginBtn.textContent = "Sign In";
+            }
+        });
+
+        document.getElementById("forgot-btn")
+            .addEventListener("click", async () => {
+
+                if (!email.value.trim() || !email.checkValidity()) {
+                    showMessage("Please enter a valid email address.");
+                    return;
+                }
+
+                try {
+                    await sendPasswordResetEmail(
+                        auth,
+                        email.value.trim()
+                    );
+
+                    showMessage(
+                        "If an account exists, check your email for password reset instructions.",
+                        true
+                    );
+
+                } catch (error) {
+                    showMessage("Unable to process the password reset. Please try again.");
+                }
+            });
+    </script>
+
+</body>
+</html>
