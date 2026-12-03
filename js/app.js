@@ -1,4 +1,34 @@
 const K = window.KIOSK;
+
+function applyRoomUpdates() {
+    try {
+        const saved = JSON.parse(
+            localStorage.getItem("kaLamaRooms") || "[]"
+        );
+
+        if (!Array.isArray(saved)) return;
+
+        K.rooms.forEach(room => {
+            const updated = saved.find(
+                item => item && item.room === String(room.id)
+            );
+
+            if (!updated) return;
+
+            if (typeof updated.description === "string" &&
+                updated.description.trim()) {
+                room.name = updated.description.trim();
+            }
+
+            room.adminType = updated.type;
+        });
+    } catch (error) {
+        console.error("Unable to load room updates:", error);
+    }
+}
+
+applyRoomUpdates();
+
 const $ = (s) => document.querySelector(s);
 const splash = $("#splash");
 const idleWarning = $("#idle-warning");
@@ -520,7 +550,7 @@ function renderMap(el) {
       <div class="map-frame-heading">
         <div class="map-frame-title">
           <span class="map-floor-number" aria-hidden="true">${state.floor}</span>
-          <span><strong>${sel ? `Room ${sel.id} · ${sel.name}` : "Ka Lama Building"}</strong><small>${directions}</small></span>
+          <span><strong>${sel ? `Room ${sel.id} · ${escapeGlobalSearchText(sel.name)}` : "Ka Lama Building"}</strong><small>${directions}</small></span>
         </div>
         <div class="map-legend" aria-label="Map key">
           <span><i class="legend-room"></i>Room</span>
@@ -535,7 +565,7 @@ function renderMap(el) {
         const fs = Math.max(9, Math.min(15, r.w * 0.3, r.h * 0.45));
         const type = /restroom/i.test(r.name) ? "restroom" : /classroom|lab/i.test(r.name) ? "classroom" : "office";
         const selected = r.id === state.selected;
-        return `<g data-room="${r.id}" role="button" tabindex="0" aria-label="Room ${r.id}, ${r.name}, floor ${r.floor}" aria-pressed="${selected}">
+        return `<g data-room="${r.id}" role="button" tabindex="0" aria-label="Room ${r.id}, ${escapeGlobalSearchText(r.name)}, floor ${r.floor}" aria-pressed="${selected}">
             <rect class="room room-${type} ${selected ? "sel" : ""}" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="3"/>
             <text class="rlabel" font-size="${fs}" x="${r.x + r.w / 2}" y="${r.y + r.h / 2}">${r.label || r.id}</text>
           </g>`;
@@ -578,7 +608,7 @@ function renderMap(el) {
 
         searchResults.innerHTML = matches.map(({ room, people }) =>
             `<button type="button" class="room-result" data-search-room="${room.id}">
-                <span class="room-result-title">Room ${room.id} · ${room.name}</span>
+                <span class="room-result-title">Room ${room.id} · ${escapeGlobalSearchText(room.name)}</span>
                 <span class="room-result-sub">${people.length
                 ? people.map((person) => person.name).join(", ")
                 : `Floor ${room.floor}`}</span>
@@ -933,7 +963,7 @@ function renderCampus(el) {
       ${campusQrOpen && sel ? `<div class="campus-qr-modal" role="dialog" aria-modal="true" aria-labelledby="campus-qr-title">
         <div class="campus-qr-dialog">
           <button type="button" class="campus-qr-close" data-campus-qr-close aria-label="Close directions QR code">×</button>
-          ${qrBlock(`Directions to ${sel.name}`, mapsUrl(sel), "Scan with your phone for walking directions.")}
+          ${qrBlock(`Directions to ${escapeGlobalSearchText(sel.name)}`, mapsUrl(sel), "Scan with your phone for walking directions.")}
         </div>
       </div>` : ""}
     </section>`;

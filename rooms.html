@@ -195,6 +195,7 @@
 
   </main>
 
+  <script src="data/data.js"></script>
   <script>
 
     const storageKey = "kaLamaRooms";
@@ -207,16 +208,39 @@
     const descriptionInput =
       document.getElementById("description");
 
+    function defaultRooms() {
+      return window.KIOSK.rooms.map(r => ({
+        room: String(r.id),
+        floor: String(r.floor),
+        type: /classroom|lab/i.test(r.name)
+          ? "Classroom"
+          : /office/i.test(r.name) ? "Office" : "Other",
+        description: r.name
+      }));
+    }
+
     function getRooms() {
+      let saved = [];
+
       try {
-        const saved = JSON.parse(
+        saved = JSON.parse(
           localStorage.getItem(storageKey) || "[]"
         );
+      } catch (error) {}
 
-        return Array.isArray(saved) ? saved : [];
-      } catch (error) {
-        return [];
-      }
+      if (!Array.isArray(saved)) saved = [];
+
+      return defaultRooms().map(original => {
+        const updated = saved.find(
+          item => item && item.room === original.room
+        );
+
+        return {
+          ...original,
+          type: updated?.type || original.type,
+          description: updated?.description || original.description
+        };
+      });
     }
 
     function saveRooms(rooms) {
@@ -242,57 +266,31 @@
     });
 
     function saveRoom() {
-
-      const room = roomInput.value.trim();
-      const floor = floorInput.value;
-      const type = typeInput.value;
-      const description = descriptionInput.value.trim();
-
-      if (!room) {
-        alert("Please enter a room number.");
+      if (editingIndex === null) {
+        alert("Please select an existing room to edit.");
         return;
       }
 
       const rooms = getRooms();
+      const item = rooms[editingIndex];
 
-      const duplicate = rooms.some(function(item, index) {
-        return item.room.toLowerCase() ===
-          room.toLowerCase() &&
-          index !== editingIndex;
-      });
+      if (!item) return;
 
-      if (duplicate) {
-        alert("This room number already exists.");
+      const description = descriptionInput.value.trim();
+
+      if (!description) {
+        alert("Please enter a room description.");
         return;
       }
 
-      const newRoom = {
-        room: room,
-        floor: floor,
-        type: type,
-        description: description
-      };
+      item.type = typeInput.value;
+      item.description = description;
 
-      const wasEditing = editingIndex !== null;
-
-      if (wasEditing) {
-        rooms[editingIndex] = newRoom;
-      } else {
-        rooms.push(newRoom);
-      }
-
-      if (!saveRooms(rooms)) {
-        return;
-      }
+      if (!saveRooms(rooms)) return;
 
       cancelEdit();
       displayRooms();
-
-      showMessage(
-        wasEditing
-          ? "Room updated successfully!"
-          : "Room saved successfully!"
-      );
+      showMessage("Room updated successfully!");
     }
 
     function displayRooms() {
@@ -339,7 +337,7 @@
 
         const deleteButton = document.createElement("button");
         deleteButton.type = "button";
-        deleteButton.textContent = "Delete";
+        deleteButton.textContent = "Reset";
         deleteButton.className = "delete-btn";
         deleteButton.onclick = function() {
           deleteRoom(index);
@@ -391,37 +389,29 @@
         behavior: "smooth"
       });
 
-      roomInput.focus();
+      document.getElementById("save-btn").disabled = false;
+      descriptionInput.focus();
     }
 
     function deleteRoom(index) {
-
       const rooms = getRooms();
       const item = rooms[index];
 
-      if (!item) {
+      if (!item) return;
+
+      if (!confirm("Restore the original information for Room " + item.room + "?")) {
         return;
       }
 
-      const confirmed = confirm(
-        "Are you sure you want to delete Room " +
-        item.room + "?"
+      rooms[index] = defaultRooms().find(
+        room => room.room === item.room
       );
 
-      if (!confirmed) {
-        return;
-      }
-
-      rooms.splice(index, 1);
-
-      if (!saveRooms(rooms)) {
-        return;
-      }
+      if (!saveRooms(rooms)) return;
 
       cancelEdit();
       displayRooms();
-
-      showMessage("Room deleted successfully.");
+      showMessage("Original room information restored!");
     }
 
     function cancelEdit() {
@@ -429,12 +419,13 @@
       editingIndex = null;
 
       form.reset();
+      document.getElementById("save-btn").disabled = true;
 
       document.getElementById("form-title").textContent =
-        "Add Room Information";
+        "Select a Room to Edit";
 
       document.getElementById("save-btn").textContent =
-        "Save Room";
+        "Update Room";
 
       document.getElementById("cancel-btn")
         .classList.add("hidden");
@@ -442,6 +433,9 @@
       showMessage("");
     }
 
+    roomInput.readOnly = true;
+    floorInput.disabled = true;
+    cancelEdit();
     displayRooms();
 
   </script>
