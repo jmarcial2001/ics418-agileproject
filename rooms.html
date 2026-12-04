@@ -1,6 +1,6 @@
-
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -49,7 +49,8 @@
       margin-bottom: 8px;
     }
 
-    input, select {
+    input,
+    select {
       display: block;
       width: 100%;
       padding: 12px;
@@ -59,7 +60,8 @@
       font-size: 16px;
     }
 
-    button, .back {
+    button,
+    .back {
       display: inline-block;
       background: #123e70;
       color: white;
@@ -71,7 +73,8 @@
       font-size: 15px;
     }
 
-    button:hover, .back:hover {
+    button:hover,
+    .back:hover {
       background: #0b2b50;
     }
 
@@ -113,6 +116,16 @@
       display: none;
     }
 
+    .floor-filter {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .floor-filter button.off {
+      background: #666;
+    }
+
     .message {
       color: #146c43;
       font-weight: bold;
@@ -120,8 +133,12 @@
     }
   </style>
 
-    <style>html { visibility: hidden; }</style>
-    <script type="module" src="js/admin-auth.js"></script>
+  <style>
+    html {
+      visibility: hidden;
+    }
+  </style>
+  <script type="module" src="js/admin-auth.js"></script>
 
 </head>
 
@@ -145,12 +162,7 @@
       <form id="room-form">
 
         <label for="room">Room Number</label>
-        <input
-          id="room"
-          type="text"
-          placeholder="Example: 207"
-          required
-        >
+        <input id="room" type="text" placeholder="Example: 207" required>
 
         <label for="floor">Floor</label>
         <select id="floor">
@@ -166,22 +178,13 @@
         </select>
 
         <label for="description">Description</label>
-        <input
-          id="description"
-          type="text"
-          placeholder="Example: Business Classroom"
-        >
+        <input id="description" type="text" placeholder="Example: Business Classroom">
 
         <button id="save-btn" type="submit">
           Save Room
         </button>
 
-        <button
-          id="cancel-btn"
-          class="cancel-btn hidden"
-          type="button"
-          onclick="cancelEdit()"
-        >
+        <button id="cancel-btn" class="cancel-btn hidden" type="button" onclick="cancelEdit()">
           Cancel
         </button>
 
@@ -192,6 +195,12 @@
     </div>
 
     <h2>Saved Rooms</h2>
+
+    <div class="floor-filter" role="group" aria-label="Show rooms by floor">
+      <button type="button" data-floor-filter="all">All Rooms</button>
+      <button type="button" data-floor-filter="1" class="off">First Floor</button>
+      <button type="button" data-floor-filter="2" class="off">Second Floor</button>
+    </div>
 
     <div class="panel">
       <div id="room-list"></div>
@@ -223,6 +232,7 @@
     }
 
 
+    let floorFilter = "all";
     let cachedRooms = [];
     let saving = false;
 
@@ -281,7 +291,7 @@
       document.getElementById("message").textContent = text;
     }
 
-    form.addEventListener("submit", function(event) {
+    form.addEventListener("submit", function (event) {
       event.preventDefault();
       saveRoom();
     });
@@ -328,7 +338,10 @@
         return;
       }
 
-      rooms.forEach(function(item, index) {
+      rooms.forEach(function (item, index) {
+
+        // index stays the room's place in the full list, so Edit/Reset still hit the right room
+        if (floorFilter !== "all" && item.floor !== floorFilter) return;
 
         const card = document.createElement("div");
         card.className = "room-item";
@@ -352,7 +365,7 @@
         const editButton = document.createElement("button");
         editButton.type = "button";
         editButton.textContent = "Edit";
-        editButton.onclick = function() {
+        editButton.onclick = function () {
           editRoom(index);
         };
 
@@ -360,7 +373,7 @@
         deleteButton.type = "button";
         deleteButton.textContent = "Reset";
         deleteButton.className = "delete-btn";
-        deleteButton.onclick = function() {
+        deleteButton.onclick = function () {
           deleteRoom(index);
         };
 
@@ -454,6 +467,18 @@
       showMessage("");
     }
 
+    document.querySelectorAll("[data-floor-filter]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        floorFilter = button.dataset.floorFilter;
+
+        document.querySelectorAll("[data-floor-filter]").forEach(function (other) {
+          other.classList.toggle("off", other !== button);
+        });
+
+        displayRooms();
+      });
+    });
+
     roomInput.readOnly = true;
     floorInput.disabled = true;
 
@@ -472,4 +497,5 @@
   </script>
 
 </body>
+
 </html>
