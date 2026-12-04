@@ -13,8 +13,54 @@ const sharedContent = {
         description: program.description,
         link: program.url
     })),
-    jobs: []
+    jobs: [],
+    classes: []
 };
+
+// ---------- uploaded class report ----------
+// Admin uploads the registrar's report (classes.html). Each section: {crn, subject, number, title, instructor,
+// method, from, to, meetings:[{days[], start, end, building, room, online}]}. Until one is uploaded,
+// the hand-written K.schedule in data.js is used.
+const originalSchedule = K.schedule;
+let classSections = [];
+
+// Firebase drops empty arrays and null fields, so put them back.
+function hydrateSection(s) {
+    return {
+        ...s,
+        instructor: s.instructor || "",
+        title: s.title || "",
+        meetings: Object.values(s.meetings || {}).map((m) => ({
+            ...m,
+            days: Object.values(m.days || {}),
+            start: m.start || null,
+            end: m.end || null,
+            building: m.building || "",
+            room: m.room || "",
+            online: !!m.online,
+        })),
+    };
+}
+
+const hawaiiDateFormat = new Intl.DateTimeFormat("en-CA", { timeZone: "Pacific/Honolulu" });
+const hawaiiToday = () => hawaiiDateFormat.format(new Date(Date.now() + onlineClockOffsetMs));
+
+function applyClassUpdates() {
+    classSections = Object.values(sharedContent.classes || {}).map(hydrateSection);
+    if (!classSections.length) { K.schedule = originalSchedule; return; }
+    const today = hawaiiToday();
+    const home = K.config.kioskBuildingCode;
+    K.schedule = classSections
+        .filter((s) => !s.to || s.to >= today)
+        .flatMap((s) => s.meetings
+            .filter((m) => m.building === home && m.room && m.days.length && m.start && m.end)
+            .map((m) => ({
+                crn: s.crn,
+                course: `${s.subject} ${s.number}`,
+                instructor: s.instructor,
+                days: m.days, start: m.start, end: m.end, room: m.room,
+            })));
+}
 
 function applyRoomUpdates() {
     K.rooms.forEach(room => {
@@ -80,7 +126,11 @@ let idleWarningTimer;
 let idleCountdownTimer;
 
 // ---------- data helpers ----------
-const roomById = (id) => K.rooms.find((r) => r.id === id);
+// Rooms that aren't drawn on the map (see roomAliases in data.js) resolve to the room that is, e.g. 206A -> 206.
+const roomById = (id) => {
+    const wanted = (K.config.roomAliases && K.config.roomAliases[id]) || id;
+    return K.rooms.find((r) => r.id === wanted);
+};
 const nodeById = Object.fromEntries(K.nodes.map((n) => [n.id, n]));
 // make links two-way (and catch typos in data.js)
 K.nodes.forEach((n) => n.links.forEach((l) => {
@@ -112,7 +162,7 @@ function findRoute(fromId, toId) {
 function showRoute(roomId) {
     const room = roomById(roomId);
     if (!room) return;
-    state.selected = roomId;
+    state.selected = room.id;   // the drawn room, so the map highlights it even when roomId was an alias
     state.route = findRoute(K.config.kioskNodeId, room.node);
     state.floor = room.floor;
     go("map");
@@ -681,22 +731,140 @@ function renderDirectory(el) {
     el.onclick = (e) => { const g = e.target.closest("[data-route]"); if (g) showRoute(g.dataset.route); };
 }
 
+// ---------- course search (inside the Class Schedule tab) ----------
+let courseQuery = "";
+let courseModal = null;   // what the directions pop-up is showing, or null
+
+const searchNorm = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9ʻ ]/g, " ").replace(/\s+/g, " ").trim();
+const DAY_LABEL = { M: "Mon", T: "Tue", W: "Wed", Th: "Thu", F: "Fri", Sa: "Sat", Su: "Sun" };
+
+function buildingFor(code) {
+    const id = (K.config.buildingCodes || {})[code];
+    return K.campusBuildings.find((b) => b.id === id) || null;
+}
+
+function meetingText(s) {
+    return s.meetings.map((m) => {
+        const when = m.days.length && m.start
+            ? `${m.days.map((d) => DAY_LABEL[d] || d).join("/")} ${fmtTime(m.start)}–${fmtTime(m.end || m.start)}`
+            : "Time to be announced";
+        const where = m.online ? "Online" : (m.building ? `${m.building}${m.room ? " " + m.room : ""}` : "");
+        return where ? `${when} · ${where}` : when;
+    }).join(" | ");
+}
+
+// Where should this class send the student?
+//   room  -> a Ka Lama room on the map (in-building route)
+//   qr    -> another mapped campus building (walking directions on their phone)
+//   text  -> nothing to draw; just tell them what to do
+function courseDirections(s) {
+    const live = s.meetings.filter((m) => !m.online && m.building);
+    if (!live.length) {
+        if (s.meetings.some((m) => m.online)) {
+            const lib = K.campusBuildings.find((b) => b.id === K.config.onlineDestination);
+            if (lib) return { kind: "qr", building: lib, note: "This class is online. The Library is the place on campus to get connected." };
+        }
+        return { kind: "text", text: "Location to be announced. Check with the front desk." };
+    }
+    const m = live[0];
+    if (m.building === K.config.kioskBuildingCode) {
+        return roomById(m.room)
+            ? { kind: "room", room: m.room }
+            : { kind: "text", text: `This class meets in ${K.config.buildingName} room ${m.room}. Ask at the front desk for help finding it.` };
+    }
+    const b = buildingFor(m.building);
+    return b
+        ? { kind: "qr", building: b, note: m.room ? `Room ${m.room}` : "" }
+        : { kind: "text", text: `This class meets in ${m.building}${m.room ? " " + m.room : ""}. Ask at the front desk for directions.` };
+}
+
+function courseResults(query) {
+    const tokens = searchNorm(query).split(" ").filter(Boolean);
+    if (!tokens.length) return { shown: [], total: 0 };
+    const hits = classSections.filter((s) => {
+        const hay = searchNorm(`${s.subject} ${s.number} ${s.subject}${s.number} ${s.title} ${s.instructor} ${s.crn}`);
+        return tokens.every((t) => hay.includes(t));
+    });
+    return { shown: hits.slice(0, 12), total: hits.length };
+}
+
+function drawCourseResults(el) {
+    const box = el.querySelector("#course-results");
+    if (!box) return;
+    const { shown, total } = courseResults(courseQuery);
+    if (!courseQuery.trim()) { box.innerHTML = ""; return; }
+    box.innerHTML = shown.map((s) => `<button type="button" class="room-result" data-course="${escapeGlobalSearchText(s.crn)}">
+        <span class="room-result-title">${escapeGlobalSearchText(s.subject)} ${escapeGlobalSearchText(s.number)} · ${escapeGlobalSearchText(s.title)}</span>
+        <span class="room-result-sub">${escapeGlobalSearchText([s.instructor, meetingText(s)].filter(Boolean).join(" · "))}</span>
+    </button>`).join("")
+        + (total > shown.length ? `<p class="room-result-empty">Showing ${shown.length} of ${total}. Add a course number or instructor to narrow it down.</p>` : "")
+        || `<p class="room-result-empty">No matches. Try a course like “ICS 111” or an instructor’s name.</p>`;
+}
+
+function courseModalHtml() {
+    if (!courseModal) return "";
+    const { section: s, dir } = courseModal;
+    let body;
+    if (dir.kind === "qr") {
+        body = qrBlock(`Directions to ${escapeGlobalSearchText(dir.building.name)}`, mapsUrl(dir.building), "Scan with your phone for walking directions.")
+            + (dir.note ? `<p class="sub">${escapeGlobalSearchText(dir.note)}</p>` : "");
+    } else {
+        body = `<p class="sub">${escapeGlobalSearchText(dir.text)}</p>`;
+    }
+    return `<div class="campus-qr-modal" role="dialog" aria-modal="true" aria-labelledby="course-modal-title">
+        <div class="campus-qr-dialog">
+          <button type="button" class="campus-qr-close" data-course-close aria-label="Close directions">×</button>
+          <h2 id="course-modal-title">${escapeGlobalSearchText(s.subject)} ${escapeGlobalSearchText(s.number)}</h2>
+          ${body}
+        </div>
+      </div>`;
+}
+
 function renderSchedule(el) {
     const items = K.schedule.filter((c) => c.days.includes(state.day)).sort((a, b) => a.start.localeCompare(b.start));
+    const search = classSections.length ? `<section class="map-search" aria-labelledby="course-search-title">
+      <div class="map-search-copy">
+        <p class="map-search-kicker">ALL UH MAUI COLLEGE CLASSES</p>
+        <h2 id="course-search-title">Find your next class</h2>
+        <p>Search by course, title, or instructor to get directions.</p>
+      </div>
+      <label class="sr-only" for="course-search">Search by course, title, or instructor</label>
+      <input type="search" id="course-search" placeholder="Try “ICS 111” or an instructor’s name" autocomplete="off" aria-controls="course-results" value="${escapeGlobalSearchText(courseQuery)}">
+      <div id="course-results" class="room-results" aria-live="polite"></div>
+    </section>` : "";
     el.innerHTML = `<h2>Class Schedule</h2>
+    ${search}
     <div class="row">${["M", "T", "W", "Th", "F"].map((d) =>
         `<button class="btn ${state.day === d ? "on" : "alt"}" data-day="${d}">${d}</button>`).join("")}</div>
     ${items.map((c) => `<div class="card schedule-card">
         <div class="schedule-info"><div class="main">${c.course}${c.instructor ? ` <span class="schedule-instructor">— ${c.instructor}</span>` : ""}</div>
         <div class="schedule-meta"><span class="sub">${fmtTime(c.start)} – ${fmtTime(c.end)}</span><span class="schedule-room">Room ${c.room}</span></div></div>
         <button class="btn" data-route="${c.room}">Show me</button></div>`).join("")
-        || `<div class="sub">No classes in this building on that day.</div>`}`;
+        || `<div class="sub">No classes in this building on that day.</div>`}
+    ${courseModalHtml()}`;
+    drawCourseResults(el);
+    if (courseModal) { el.style.position = "relative"; el.style.overflow = "hidden"; el.scrollTop = 0; }
+    else { el.style.position = ""; el.style.overflow = ""; }
+    const input = el.querySelector("#course-search");
+    if (input) input.addEventListener("input", (e) => { courseQuery = e.target.value; drawCourseResults(el); });
+    const redraw = () => { renderSection("schedule", el); makeQRs(); };
     el.onclick = (e) => {
+        if (e.target.closest("[data-course-close]") || e.target.matches(".campus-qr-modal")) { courseModal = null; return redraw(); }
+        const c = e.target.closest("[data-course]");
+        if (c) {
+            const section = classSections.find((s) => String(s.crn) === c.dataset.course);
+            if (!section) return;
+            const dir = courseDirections(section);
+            if (dir.kind === "room") return showRoute(dir.room);
+            courseModal = { section, dir };
+            return redraw();
+        }
         const d = e.target.closest("[data-day]");
         if (d) { state.day = d.dataset.day; return renderSection("schedule", el); }
         const g = e.target.closest("[data-route]");
         if (g) showRoute(g.dataset.route);
     };
+    el.onkeydown = (e) => { if (e.key === "Escape" && courseModal) { courseModal = null; redraw(); } };
 }
 
 function qrBlock(label, url, caption) {
@@ -1044,7 +1212,7 @@ function renderCampus(el) {
             makeQRs();
         }
     };
-  }
+}
 
 // ---------- boot ----------
 $("#building-name").textContent = `${K.config.buildingName} Building`;
@@ -1093,7 +1261,7 @@ idleWarning.querySelector("#idle-stay").addEventListener("click", resetIdle);
     }, { passive: true });
 });
 
- // ---------- Firebase live synchronization ----------
+// ---------- Firebase live synchronization ----------
 
 async function connectLiveContent() {
     try {
@@ -1104,7 +1272,8 @@ async function connectLiveContent() {
             announcements: ["events"],
             rooms: ["map", "directory"],
             programs: ["programs"],
-            jobs: ["jobs"]
+            jobs: ["jobs"],
+            classes: ["schedule"]
         };
 
         Object.keys(sections).forEach(collection => {
@@ -1122,6 +1291,12 @@ async function connectLiveContent() {
                     renderGlobalSearchResults(
                         globalSearchInput.value
                     );
+                }
+
+                if (collection === "classes") {
+                    applyClassUpdates();
+                    globalSearchItems = buildGlobalSearchItems();
+                    renderGlobalSearchResults(globalSearchInput.value);
                 }
 
                 if (sections[collection].includes(state.tab)) {

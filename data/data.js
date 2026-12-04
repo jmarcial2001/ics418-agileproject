@@ -9,11 +9,34 @@ window.KIOSK = {
         eventsUrl: "https://example.com/events",               // TODO
         cafeteriaUrl: "https://example.com/menu",              // TODO: full menu link
         collegeJobsUrl: "https://sece.its.hawaii.edu/sece/student/jobsearch/get?keywords=&keyMatch=any&onCampus=true&_onCampus=on&campuses=9&_campuses=1&_categories=1&offCampus=true&_offCampus=on&company=&_nonUhCategories=1&_islands=1&postSince=&specialClassification=&_program=1&jobNumber=&submitted=true&authUser=false",
-        campusMapUrl: "https://www.maui.hawaii.edu/assets/PDF/Campus-Map.pdf",              // TODO: exact campus map page
+        campusMapUrl: "https://maui.hawaii.edu/assets/PDF/UHMC-Campus-Map.pdf",
         // Live Google map on the Campus tab. This keyless link works as-is (satellite view of campus).
         // For labeled building pins, make a Google My Map and paste its embed link here instead.
         campusMapEmbedUrl: "https://maps.google.com/maps?q=310+W+Kaahumanu+Ave,+Kahului,+HI+96732&t=h&z=17&output=embed",
-        campusAddress: "UH Maui College, 310 W Kaahumanu Ave, Kahului, HI 96732"   // VERIFY
+        campusAddress: "UH Maui College, 310 W Kaahumanu Ave, Kahului, HI 96732",   // VERIFY
+
+        // The registrar's code for the building this kiosk is in. Uploaded classes meeting here fill the schedule.
+        kioskBuildingCode: "KLMA",
+
+        // Online classes get directions to this building (an id from campusBuildings below).
+        onlineDestination: "library",
+
+        // Rooms that exist in the class report but aren't on the floor plans. Directions go to the room listed here.
+        // 206A isn't on any map we could find, so it points to 206 (confirmed with April, Dec 2026).
+        roomAliases: { "206A": "206" },
+
+        // Building codes used in the registrar's class report -> campusBuildings id.
+        // A code that isn't listed here shows "ask the front desk" instead of a directions QR.
+        // Every code below is a labeled building in the legend of the UHMC campus map (UHMC-Campus-Map.pdf);
+        // WELDNG is the report's spelling of the map's WELD(ING). HOOFT is the Fashion Technology space the
+        // legend lists under Hoʻokipa (an inference from the legend, not a printed code).
+        // NOT mapped (not on the campus map, so probably off-campus sites such as high schools): KEKAU, KAM,
+        // BALDWN, MAUIHS, LAHAHS, LANHS, HANAHS, MKHS, MKKC, MKKF, KIHEIC, KULANI. Confirm with Kim.
+        buildingCodes: {
+            KLMA: "kalama", LIB: "library", PAINA: "paina", KAA: "kaaike", IKE: "ike", KUPAA: "kupaa",
+            HEONA: "heona", NOII: "noii", VOC: "voc", KAULU: "kaulu", ULU: "hooulu", LAU: "laulima",
+            HOOFT: "hookipa", TLC: "tlc", AUBODY: "aubody", AUTECH: "autech", CARPEN: "carpen", WELDNG: "weld"
+        }
     },
 
     businessPrograms: [
@@ -90,7 +113,7 @@ window.KIOSK = {
     // and paste into lat/lng. Until then it searches by name (less exact).
     campusBuildings: [
         { id: "kalama", name: "Ka Lama", lat: null, lng: null },
-        { id: "library", name: "Ka Lama Library", lat: null, lng: null },
+        { id: "library", name: "Library", lat: null, lng: null, search: "UH Maui College Library" },
         { id: "llc", name: "Library & Learning Commons", lat: null, lng: null },
         { id: "paina", name: "Pāʻina Market (cafeteria)", lat: null, lng: null, search: "Paina Market" },
         { id: "kaaike", name: "Kaʻaʻike", lat: null, lng: null },
@@ -100,8 +123,17 @@ window.KIOSK = {
         { id: "heona", name: "Heona", lat: null, lng: null },
         { id: "pilina", name: "Pilina", lat: null, lng: null },
         { id: "hookipa", name: "Hoʻokipa", lat: null, lng: null },
-        { id: "hoala", name: "Hoʻāla", lat: null, lng: null }
-      ],
+        { id: "hoala", name: "Hoʻāla", lat: null, lng: null },
+        { id: "hooulu", name: "Hoʻoulu", lat: null, lng: null },
+        { id: "kaulu", name: "Ka ʻUlu", lat: null, lng: null },
+        { id: "noii", name: "Noiʻi", lat: null, lng: null },
+        { id: "voc", name: "Vocational Building", lat: null, lng: null, search: "Vocational Training Center" },
+        { id: "weld", name: "Welding", lat: null, lng: null },
+        { id: "carpen", name: "Carpentry", lat: null, lng: null },
+        { id: "autech", name: "Auto Tech", lat: null, lng: null },
+        { id: "aubody", name: "Auto Body", lat: null, lng: null },
+        { id: "tlc", name: "The Learning Center", lat: null, lng: null }
+    ],
     // Floor plan images + their pixel size. All coordinates below are in these pixels.
     floors: {
         1: { img: "img/floor1.jpg", w: 862, h: 571 },

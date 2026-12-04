@@ -12,7 +12,8 @@ const collections = [
     "announcements",
     "rooms",
     "programs",
-    "jobs"
+    "jobs",
+    "classes"
 ];
 
 const loadedVersions = new Map();

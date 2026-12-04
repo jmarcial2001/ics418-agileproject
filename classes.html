@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Classes - Ka Lama</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            margin: 0;
+            color: #222;
+        }
+
+        header {
+            background: #123e70;
+            color: white;
+            padding: 30px 20px;
+            text-align: center;
+        }
+
+        header h1 {
+            margin-bottom: 10px;
+        }
+
+        main {
+            max-width: 1000px;
+            margin: 35px auto;
+            padding: 20px;
+        }
+
+        .panel {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px #00000015;
+            margin-bottom: 30px;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        input {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 20px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 16px;
+        }
+
+        button,
+        .back {
+            display: inline-block;
+            background: #123e70;
+            color: white;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            text-decoration: none;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        button:hover,
+        .back:hover {
+            background: #0b2b50;
+        }
+
+        button:disabled {
+            background: #999;
+            cursor: not-allowed;
+        }
+
+        .back {
+            margin-bottom: 25px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .message {
+            color: #146c43;
+            font-weight: bold;
+            margin-top: 15px;
+        }
+
+        .error {
+            color: #b42318;
+            font-weight: bold;
+            margin-top: 15px;
+        }
+
+        .note {
+            color: #555;
+            font-size: 14px;
+            margin: 6px 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 10px 0 20px;
+            font-size: 14px;
+        }
+
+        th,
+        td {
+            text-align: left;
+            padding: 8px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .scroll {
+            max-height: 320px;
+            overflow: auto;
+        }
+    </style>
+
+    <style>
+        html {
+            visibility: hidden;
+        }
+    </style>
+    <script type="module" src="js/admin-auth.js"></script>
+
+</head>
+
+<body>
+
+    <header>
+        <h1>Manage Class Schedule</h1>
+        <p>Ka Lama - UH Maui College</p>
+    </header>
+
+    <main>
+
+        <a class="back" href="admin.html">
+            Back to Dashboard
+        </a>
+
+        <div class="panel">
+            <h2>Currently on the kiosk</h2>
+            <p id="current">Loading...</p>
+        </div>
+
+        <div class="panel">
+            <h2>Upload the class report</h2>
+            <p class="note">
+                Use the registrar's class report (.csv or .xlsx). Uploading replaces the
+                previous class list, so each upload should be the full report.
+            </p>
+
+            <label for="file">Class report file</label>
+            <input id="file" type="file" accept=".csv,.xlsx,.xls">
+
+            <p id="status" class="note"></p>
+        </div>
+
+        <div id="preview" class="panel hidden">
+            <h2>Preview</h2>
+            <div id="summary"></div>
+            <div id="problems"></div>
+
+            <h3>Classes meeting in Ka Lama</h3>
+            <div class="scroll">
+                <table id="klma-table"></table>
+            </div>
+
+            <h3>Buildings</h3>
+            <p class="note">
+                Students get walking directions for mapped buildings. Anything marked
+                "ask the front desk" has no building on the map yet.
+            </p>
+            <div class="scroll">
+                <table id="building-table"></table>
+            </div>
+
+            <button id="save" type="button">Save to kiosk</button>
+            <p id="save-message" class="message"></p>
+        </div>
+
+    </main>
+
+    <script src="data/data.js"></script>
+    <script type="module">
+        import { loadData, saveData } from "./js/shared-data.js";
+        import { parseCSV, normalizeClassRows } from "./js/class-import.js";
+
+        const K = window.KIOSK;
+        const HOME = K.config.kioskBuildingCode;
+        const aliases = K.config.roomAliases || {};
+        const codes = K.config.buildingCodes || {};
+        const buildings = Object.fromEntries(
+            (K.campusBuildings || []).map(b => [b.id, b])
+        );
+
+        const fileInput = document.getElementById("file");
+        const statusEl = document.getElementById("status");
+        const currentEl = document.getElementById("current");
+        const previewEl = document.getElementById("preview");
+        const saveBtn = document.getElementById("save");
+        const saveMessage = document.getElementById("save-message");
+
+        let pending = null;
+
+        // ---------- helpers (all text goes in with textContent) ----------
+        function el(tag, text, className) {
+            const node = document.createElement(tag);
+            if (text !== undefined) node.textContent = text;
+            if (className) node.className = className;
+            return node;
+        }
+
+        function fillTable(table, head, rows) {
+            table.replaceChildren();
+            const tr = el("tr");
+            head.forEach(h => tr.append(el("th", h)));
+            table.append(tr);
+            rows.forEach(cells => {
+                const row = el("tr");
+                cells.forEach(c => row.append(el("td", c)));
+                table.append(row);
+            });
+        }
+
+        function termRange(sections) {
+            const from = sections.map(s => s.from).filter(Boolean).sort()[0];
+            const to = sections.map(s => s.to).filter(Boolean).sort().pop();
+            return from && to ? from + " to " + to : "unknown dates";
+        }
+
+        function kioskRoomOk(room) {
+            const wanted = aliases[room] || room;
+            return K.rooms.some(r => r.id === wanted);
+        }
+
+        // ---------- current data ----------
+        async function showCurrent() {
+            try {
+                const saved = await loadData("classes");
+                currentEl.textContent = saved.length
+                    ? saved.length + " class sections (" + termRange(saved) + ")."
+                    : "Nothing uploaded yet. The kiosk is showing its built-in sample schedule.";
+            } catch (err) {
+                currentEl.textContent = "Could not load the current class list.";
+            }
+        }
+
+        // ---------- reading the file ----------
+        function loadSheetJS() {
+            if (window.XLSX) return Promise.resolve();
+            return new Promise((resolve, reject) => {
+                const s = document.createElement("script");
+                s.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+                s.onload = resolve;
+                s.onerror = () => reject(new Error("Could not load the Excel reader."));
+                document.head.append(s);
+            });
+        }
+
+        async function readRows(file) {
+            if (/\.csv$/i.test(file.name)) {
+                return parseCSV(await file.text());
+            }
+            await loadSheetJS();
+            const book = window.XLSX.read(await file.arrayBuffer(), { type: "array" });
+            const sheet = book.Sheets[book.SheetNames[0]];
+            return window.XLSX.utils.sheet_to_json(sheet, { raw: false, defval: "" });
+        }
+
+        // ---------- preview ----------
+        function showPreview(sections, report) {
+            const klma = sections.filter(s => s.meetings.some(m => m.building === HOME && m.room));
+
+            const summary = document.getElementById("summary");
+            summary.replaceChildren(
+                el("p", report.rows + " rows read, " + sections.length + " class sections (" + termRange(sections) + ")."),
+                el("p", klma.length + " sections meet in Ka Lama.")
+            );
+
+            const problems = document.getElementById("problems");
+            problems.replaceChildren();
+            report.repairs.forEach(t => problems.append(el("p", "Fixed: " + t, "note")));
+            report.warnings.forEach(t => problems.append(el("p", "Heads up: " + t, "note")));
+            if (report.skipped) problems.append(el("p", report.skipped + " rows had no CRN and were skipped.", "note"));
+
+            const klmaRows = [];
+            klma.forEach(s => s.meetings.forEach(m => {
+                if (m.building !== HOME || !m.room) return;
+                const wanted = aliases[m.room];
+                const mapNote = kioskRoomOk(m.room)
+                    ? (wanted ? "shows as " + wanted : "on map")
+                    : "NOT on map";
+                klmaRows.push([
+                    s.subject + " " + s.number, s.title, m.days.join(""),
+                    (m.start || "") + "-" + (m.end || ""), m.room, mapNote
+                ]);
+            }));
+            fillTable(document.getElementById("klma-table"),
+                ["Course", "Title", "Days", "Time", "Room", "Kiosk map"], klmaRows);
+
+            const counts = {};
+            sections.forEach(s => s.meetings.forEach(m => {
+                if (m.online || !m.building) return;
+                counts[m.building] = (counts[m.building] || 0) + 1;
+            }));
+            const buildingRows = Object.keys(counts).sort().map(code => {
+                const b = buildings[codes[code]];
+                return [code, counts[code], b ? b.name : "ask the front desk"];
+            });
+            fillTable(document.getElementById("building-table"),
+                ["Code", "Meetings", "Directions to"], buildingRows);
+
+            previewEl.classList.remove("hidden");
+            saveMessage.textContent = "";
+            saveMessage.className = "message";
+            saveBtn.disabled = false;
+        }
+
+        fileInput.addEventListener("change", async () => {
+            pending = null;
+            previewEl.classList.add("hidden");
+            const file = fileInput.files[0];
+            if (!file) return;
+
+            statusEl.className = "note";
+            statusEl.textContent = "Reading " + file.name + "...";
+
+            try {
+                const rows = await readRows(file);
+                const { sections, report } = normalizeClassRows(rows);
+
+                if (report.missingHeaders.length) {
+                    statusEl.className = "error";
+                    statusEl.textContent =
+                        "This doesn't look like the class report. Missing columns: " +
+                        report.missingHeaders.join(", ");
+                    return;
+                }
+                if (!sections.length) {
+                    statusEl.className = "error";
+                    statusEl.textContent = "No classes were found in that file.";
+                    return;
+                }
+
+                pending = sections;
+                statusEl.textContent = "Review the preview, then save.";
+                showPreview(sections, report);
+            } catch (err) {
+                statusEl.className = "error";
+                statusEl.textContent = err.message || "Could not read that file.";
+            }
+        });
+
+        // ---------- save ----------
+        saveBtn.addEventListener("click", async () => {
+            if (!pending) return;
+            saveBtn.disabled = true;
+            saveMessage.className = "message";
+            saveMessage.textContent = "Saving...";
+
+            try {
+                await loadData("classes");
+                // Plain JSON copy so Firebase never sees undefined values.
+                await saveData("classes", JSON.parse(JSON.stringify(pending)));
+                saveMessage.textContent = "Saved. The kiosk will update on its own.";
+                await showCurrent();
+            } catch (err) {
+                saveMessage.className = "error";
+                saveMessage.textContent = "Could not save. Please refresh and try again.";
+                saveBtn.disabled = false;
+            }
+        });
+
+        showCurrent();
+    </script>
+
+</body>
+
+</html>
